@@ -1,0 +1,18 @@
+# Gemma4_12B — default configuration
+model:
+  name: "gemma4:12b"        # PLACEHOLDER tag — confirm the real one for your runtime
+  host: "http://localhost:11434"
+  temperature: 0.2
+  num_ctx: 8192
+
+sampling:
+  fps: 1.0                  # Day 1 naive uniform sampling (frames per second)
+  max_frames: 32            # hard cap so the naive run cannot blow the context
+
+paths:
+  data_dir: "data"
+  output_dir: "outputs"
+
+run:
+  # Day 1 rule: only run the naive baseline on SHORT clips.
+  max_clip_seconds: 120

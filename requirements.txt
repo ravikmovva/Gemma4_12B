@@ -1,0 +1,9 @@
+# Day 1 dependencies (pin versions once confirmed in your environment)
+ollama>=0.3.0            # client for the local model runtime
+opencv-python>=4.9       # frame extraction
+pyyaml>=6.0              # config
+numpy>=1.26
+
+# Added on later days:
+# scenedetect>=0.6        # Day 2 — scene detection
+# (torch / transformers / peft / trl come in only if/when we fine-tune)
