@@ -29,30 +29,53 @@ def load_config(path: str) -> dict:
     with open(path) as f:
         return yaml.safe_load(f)
 
-
 def sample_uniform(video: str, fps: float, max_frames: int, out_dir: pathlib.Path) -> list[str]:
-    """Extract frames at a fixed rate. Naive on purpose."""
+    """Extract frames from a video at a fixed sampling rate. Naive on purpose.
+
+    Walks the video frame-by-frame and saves one JPEG every ``step`` frames until
+    ``max_frames`` is reached. Because sampling is blind to content, it wastes the
+    budget on static scenes and can miss fast events — one of the Day 1 gaps.
+
+    Args:
+        video: Path to the input video file.
+        fps: Target frames-per-second to sample (e.g. 1.0 = one frame/second).
+        max_frames: Hard cap on how many frames to save (bounds token/context cost).
+        out_dir: Directory to write the extracted ``frame_NNNNN.jpg`` files into.
+
+    Returns:
+        List of file paths (as strings) for the frames actually saved, in order.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
+    # cv2.VideoCapture: OpenCV's video reader. Accepts a file path (or camera index).
     cap = cv2.VideoCapture(video)
+    # isOpened() is how you check the file actually loaded — the constructor never raises.
     if not cap.isOpened():
         raise SystemExit(f"Could not open video: {video}")
 
+    # cap.get(prop) reads video metadata. It can return 0.0 when unknown (e.g. some
+    # streams don't report FPS/frame count), so we fall back to sane defaults.
     src_fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    # Total number of frames in the video; with src_fps this gives clip duration.
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
     duration = total / src_fps if src_fps else 0
+    # Keep every `step`-th frame to convert the source FPS down to the target `fps`.
+    # Floored at 1 so we never divide/skip by zero when target fps >= source fps.
     step = max(int(round(src_fps / fps)), 1)
 
     frames, idx, saved = [], 0, 0
     while saved < max_frames:
+        # cap.read() advances one frame; ok=False signals end-of-stream or a decode error.
         ok, frame = cap.read()
         if not ok:
             break
         if idx % step == 0:
             fn = out_dir / f"frame_{saved:05d}.jpg"
+            # cv2.imwrite: infers format from the extension (.jpg here) and writes to disk.
             cv2.imwrite(str(fn), frame)
             frames.append(str(fn))
             saved += 1
         idx += 1
+    # Always release the underlying file handle / decoder.
     cap.release()
 
     print(f"[info] source ~{duration:.0f}s @ {src_fps:.0f}fps; "
@@ -86,6 +109,9 @@ def main() -> None:
         raise SystemExit("No frames sampled — check the video path.")
 
     print(f"[info] captioning {len(frames)} frames with {client.model} ...")
+    # Send every sampled frame plus the prompt to Gemma in one call and get back a
+    # single free-text description. This is where the Day 1 gaps bite: many frames can
+    # overflow the context, and the reply carries no timestamps.
     caption = client.caption(frames, PROMPT)
 
     print("\n===== NAIVE CAPTION =====")

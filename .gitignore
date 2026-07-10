@@ -12,3 +12,6 @@ outputs/*
 # Local model files / caches
 *.gguf
 .ollama/
+
+# macOS
+.DS_Store

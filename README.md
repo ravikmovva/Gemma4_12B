@@ -38,7 +38,8 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
 # 1. Local model runtime (Ollama) must be running, with the model pulled:
-#    ollama pull gemma4:12b        # name is a placeholder — confirm the real tag
+#    ollama pull gemma4:12b-mlx    # Apple Silicon build (see docs/mac_setup.md)
+#    ollama pull gemma4:12b        # standard build (NVIDIA/Linux)
 
 # 2. Confirm the machine is ready
 python scripts/check_env.py
@@ -57,4 +58,4 @@ python src/baseline_naive.py --video data/sample_short.mp4
 | 4 | Temporal grounding (timestamps in the prompt) | no "when" |
 | 5 | Quantize + window + merge + evaluate (tIoU, SODA_c) | won't fit / no number |
 
-> Model names, tags, and figures are placeholders — confirm against current docs before running.
+**Apple Silicon?** See [`docs/mac_setup.md`](docs/mac_setup.md) — Ollama pull, memory notes, and MLX (not CUDA) for fine-tuning.

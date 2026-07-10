@@ -1,9 +1,11 @@
 # Gemma4_12B — default configuration
 model:
-  name: "gemma4:12b"        # PLACEHOLDER tag — confirm the real one for your runtime
+  name: "gemma4:12b"        # Multimodal build that actually processes frames. NOTE: the
+                            # "gemma4:12b-mlx" tag has no working vision encoder — it silently
+                            # ignores images and hallucinates, so do not use it for captioning.
   host: "http://localhost:11434"
   temperature: 0.2
-  num_ctx: 8192
+  num_ctx: 16384            # 2*8192, evaluated (model's context window in tokens)
 
 sampling:
   fps: 1.0                  # Day 1 naive uniform sampling (frames per second)
