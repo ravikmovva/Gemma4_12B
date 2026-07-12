@@ -5,6 +5,7 @@ Later days extend this (per-scene prompts, timestamped prompts) without changing
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Sequence
 
@@ -36,6 +37,31 @@ class GemmaClient:
             options={"temperature": self.temperature, "num_ctx": self.num_ctx},
         )
         return resp["message"]["content"].strip()
+
+    def caption_with_stats(self, image_paths: Sequence[str], prompt: str) -> dict:
+        """Like `caption()`, but also surfaces wall-clock latency and Ollama's own
+        token counts (`prompt_eval_count`, `eval_count`) — used by Day 3's frames-per-
+        scene budget measurement (PLAN_DAY3.md task 9) to pick a safe ceiling instead
+        of guessing.
+        """
+        if not image_paths:
+            raise ValueError("caption_with_stats() needs at least one image path")
+        t0 = time.perf_counter()
+        resp = self._client.chat(
+            model=self.model,
+            messages=[{
+                "role": "user",
+                "content": prompt,
+                "images": list(image_paths),
+            }],
+            options={"temperature": self.temperature, "num_ctx": self.num_ctx},
+        )
+        return {
+            "text": resp["message"]["content"].strip(),
+            "wall_seconds": time.perf_counter() - t0,
+            "prompt_tokens": resp.get("prompt_eval_count"),
+            "eval_tokens": resp.get("eval_count"),
+        }
 
     def is_available(self) -> bool:
         """True if the runtime is reachable and the model is present locally."""

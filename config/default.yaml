@@ -11,6 +11,11 @@ sampling:
   fps: 1.0                  # Day 1 naive uniform sampling (frames per second)
   max_frames: 32            # hard cap so the naive run cannot blow the context
 
+caption:
+  frames_per_scene: 4       # evenly-spaced frames sampled within each scene
+  max_frames_per_scene: 8   # hard cap so a long/force-split scene can't overflow context
+  prompt: "These frames are from one continuous shot, in order. Describe what happens."
+
 paths:
   data_dir: "data"
   output_dir: "outputs"
