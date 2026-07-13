@@ -32,8 +32,9 @@ def main() -> None:
 
     results = []
     for n in FRAME_COUNTS:
-        frames = sample_frames_in_scene(VIDEO, *SCENE, n)
-        stats = client.caption_with_stats(frames, PROMPT)
+        samples = sample_frames_in_scene(VIDEO, *SCENE, n)
+        paths = [p for p, _ in samples]
+        stats = client.caption_with_stats(paths, PROMPT)
         row = {
             "frames": n,
             "wall_seconds": round(stats["wall_seconds"], 2),

@@ -1,15 +1,11 @@
-"""Day 3 — caption each scene (sample frames *inside* a scene, ask Gemma once per scene).
+"""Day 3/4 — caption each scene (sample frames *inside* a scene, ask Gemma per scene).
 
-Builds on Day 2's `detect_scenes` (already-cut scenes, ffprobe-true timestamps) and Day 1's
-`GemmaClient` (thin Ollama wrapper). Today's gap: Day 1 sampled frames blind to content and
-handed the whole video to the model in one shot. Here we sample evenly *inside* each scene
-and caption each scene independently, so the model finally sees change within a segment
-instead of one blind still.
+Day 3: sample evenly inside each scene, one free-text caption per scene.
+Day 4: embed each frame's **absolute** timestamp in the prompt and ask for structured
+JSON events ``{event, start_time, end_time}`` instead of a paragraph — the model is
+*shown* when each frame was taken and must anchor events to those seconds.
 
-This module covers tasks 1-6 of PLAN_DAY3.md: frame sampling within a scene, the bounded
-frames-per-scene budget, a thin per-scene caption call, the detect -> sample -> caption
-loop (`caption_video`), the scene prompt (config's `caption.prompt`), and the
-`outputs/captions.json` writer + CLI.
+Builds on Day 2's `detect_scenes` and Day 1's `GemmaClient`.
 """
 from __future__ import annotations
 
@@ -29,25 +25,39 @@ from llm_client import GemmaClient  # noqa: E402
 from scene_detect import VideoInfo, detect_scenes, probe  # noqa: E402
 from scene_detect import write_scenes_json as write_json_doc  # noqa: E402
 
+# (frame_path, absolute_seconds) — timestamp is the sampling target from Day 2/3 positions.
+FrameSample = tuple[str, float]
 
-def sample_frames_in_scene(video: str, start: float, end: float, n: int) -> list[str]:
+# Ollama JSON-schema for Day 4 structured output (PLAN_DAY4.md task 3).
+EVENTS_RESPONSE_SCHEMA: dict = {
+    "type": "object",
+    "properties": {
+        "events": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "event": {"type": "string"},
+                    "start_time": {"type": "number"},
+                    "end_time": {"type": "number"},
+                },
+                "required": ["event", "start_time", "end_time"],
+            },
+        },
+    },
+    "required": ["events"],
+}
+
+
+def sample_frames_in_scene(video: str, start: float, end: float, n: int) -> list[FrameSample]:
     """Grab ``n`` evenly-spaced frames from the ``[start, end)`` span of a video.
 
-    Positions are the midpoints of ``n`` equal sub-intervals of the scene (so a single
-    frame lands on the scene's midpoint, not its boundary). ``start``/``end`` are expected
-    to already be ffprobe-true timestamps (Day 2's `detect_scenes`), so no re-probing is
-    needed here. Frames are written as JPEGs into a fresh temp directory, named by their
-    target timestamp so filenames double as a sanity check; the caller is responsible for
-    cleaning up the directory once done with the frames (e.g. after captioning).
-
-    Args:
-        video: path to the source video.
-        start: scene start, in seconds.
-        end: scene end, in seconds.
-        n: number of frames to sample (must be >= 1).
+    Positions are the midpoints of ``n`` equal sub-intervals of the scene. ``start``/``end``
+    are ffprobe-true scene boundaries from Day 2; each returned timestamp is the **absolute**
+    second offset into the source video (not scene-relative).
 
     Returns:
-        List of frame file paths, in chronological order.
+        List of ``(frame_path, timestamp_sec)`` in chronological order.
     """
     if n <= 0:
         raise ValueError("n must be >= 1")
@@ -63,18 +73,16 @@ def sample_frames_in_scene(video: str, start: float, end: float, n: int) -> list
     if not cap.isOpened():
         raise SystemExit(f"Could not open video: {video}")
 
-    frames: list[str] = []
+    frames: list[FrameSample] = []
     try:
         for i, t in enumerate(positions):
-            # Millisecond seek is robust across containers; Day 3 only needs scene-level
-            # accuracy (frame-exact seeking is Day 4's temporal-grounding concern).
             cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000.0)
             ok, frame = cap.read()
             if not ok:
                 continue
             fn = out_dir / f"f{i:02d}_{t:.2f}s.jpg"
             cv2.imwrite(str(fn), frame)
-            frames.append(str(fn))
+            frames.append((str(fn), t))
     finally:
         cap.release()
 
@@ -83,13 +91,92 @@ def sample_frames_in_scene(video: str, start: float, end: float, n: int) -> list
     return frames
 
 
-def pick_frame_count(frames_per_scene: int, max_frames_per_scene: int) -> int:
-    """Bound the per-scene frame budget by the hard context-overflow cap from config.
+def format_frame_timestamps(frame_samples: Sequence[FrameSample]) -> str:
+    """Build the per-frame timestamp line for the Day 4 dense prompt."""
+    return ", ".join(f"Frame {i} = {t:.2f}s" for i, (_, t) in enumerate(frame_samples))
 
-    ``frames_per_scene`` is the configured default sampling count; ``max_frames_per_scene``
-    guards against that default (or a per-call override) exceeding the ceiling a long or
-    force-split scene can afford before the model's context overflows (Day 1's Gap 1).
+
+def build_dense_prompt(
+    template: str,
+    frame_samples: Sequence[FrameSample],
+    scene_start: float,
+    scene_end: float,
+) -> str:
+    """Fill per-scene placeholders in the config's ``dense_prompt`` template.
+
+    Substitutes frame timestamps and scene bounds. Uses ``replace`` rather than
+    ``str.format`` so literal ``{event}`` braces in the JSON example are safe.
     """
+    return (
+        template
+        .replace("{frame_timestamps}", format_frame_timestamps(frame_samples))
+        .replace("{scene_start}", f"{scene_start:.2f}")
+        .replace("{scene_end}", f"{scene_end:.2f}")
+    )
+
+
+def parse_events(raw: str, scene_start: float, scene_end: float) -> list[dict]:
+    """Parse and validate the model's JSON events for one scene.
+
+    Accepts either ``{"events": [...]}`` or a bare JSON list. Rejects malformed JSON,
+    missing fields, out-of-scene times, or non-monotonic ``start_time`` ordering.
+    """
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"invalid JSON: {e}") from e
+
+    if isinstance(data, dict):
+        if "events" not in data:
+            raise ValueError("JSON object missing 'events' key")
+        events = data["events"]
+    elif isinstance(data, list):
+        events = data
+    else:
+        raise ValueError(f"expected list or {{events: [...]}}, got {type(data).__name__}")
+
+    if not isinstance(events, list):
+        raise ValueError("'events' must be a list")
+    if not events:
+        raise ValueError("events list is empty")
+
+    parsed: list[dict] = []
+    prev_start = -1.0
+    for i, ev in enumerate(events):
+        if not isinstance(ev, dict):
+            raise ValueError(f"event {i} is not an object")
+        for key in ("event", "start_time", "end_time"):
+            if key not in ev:
+                raise ValueError(f"event {i} missing '{key}'")
+        text = str(ev["event"]).strip()
+        if not text:
+            raise ValueError(f"event {i} has empty 'event' text")
+        try:
+            start_t = float(ev["start_time"])
+            end_t = float(ev["end_time"])
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"event {i} has non-numeric times: {e}") from e
+        if start_t > end_t:
+            raise ValueError(f"event {i}: start_time ({start_t}) > end_time ({end_t})")
+        if start_t < scene_start or end_t > scene_end:
+            raise ValueError(
+                f"event {i} times [{start_t}, {end_t}] outside scene [{scene_start}, {scene_end}]"
+            )
+        if start_t < prev_start:
+            raise ValueError(
+                f"event {i} start_time ({start_t}) precedes previous ({prev_start})"
+            )
+        prev_start = start_t
+        parsed.append({
+            "event": text,
+            "start_time": round(start_t, 3),
+            "end_time": round(end_t, 3),
+        })
+    return parsed
+
+
+def pick_frame_count(frames_per_scene: int, max_frames_per_scene: int) -> int:
+    """Bound the per-scene frame budget by the hard context-overflow cap from config."""
     if frames_per_scene <= 0:
         raise ValueError("frames_per_scene must be >= 1")
     if max_frames_per_scene <= 0:
@@ -97,9 +184,33 @@ def pick_frame_count(frames_per_scene: int, max_frames_per_scene: int) -> int:
     return min(frames_per_scene, max_frames_per_scene)
 
 
-def caption_scene(client: GemmaClient, frames: Sequence[str], prompt: str) -> str:
-    """Caption one scene: hand its sampled frames + the shared prompt to Gemma."""
-    return client.caption(frames, prompt)
+def caption_scene_dense(
+    client: GemmaClient,
+    frame_samples: Sequence[FrameSample],
+    prompt_template: str,
+    scene_start: float,
+    scene_end: float,
+    *,
+    max_retries: int = 1,
+) -> dict:
+    """Caption one scene with timestamped prompt + structured JSON events.
+
+    On malformed output, retries up to ``max_retries`` times, then returns an empty
+    ``events`` list with ``parse_error`` and ``raw_response`` surfaced (PLAN_DAY4.md
+    task 4) rather than silently swallowing the failure.
+    """
+    paths = [p for p, _ in frame_samples]
+    prompt = build_dense_prompt(prompt_template, frame_samples, scene_start, scene_end)
+    last_raw = ""
+    last_err = ""
+    for _ in range(max_retries + 1):
+        last_raw = client.caption_json(paths, prompt, json_schema=EVENTS_RESPONSE_SCHEMA)
+        try:
+            events = parse_events(last_raw, scene_start, scene_end)
+            return {"events": events}
+        except ValueError as e:
+            last_err = str(e)
+    return {"events": [], "raw_response": last_raw, "parse_error": last_err}
 
 
 def caption_video(
@@ -109,32 +220,14 @@ def caption_video(
     scenes: list[tuple[float, float]] | None = None,
     info: VideoInfo | None = None,
 ) -> list[dict]:
-    """Detect scenes (or reuse given ones) -> sample frames per scene -> caption each.
-
-    Reuses Day 2's `detect_scenes` for cutting and `GemmaClient` for captioning — this
-    function only wires them together with the per-scene frame sampling above. Each
-    scene's temp frame directory (from `sample_frames_in_scene`) is deleted once its
-    caption is in hand, so a long video doesn't pile up JPEGs on disk.
-
-    Args:
-        video: path to the source video.
-        cfg: parsed config dict (needs ``model`` and ``caption`` sections; see
-            config/default.yaml).
-        scenes: optional pre-computed ``(start_sec, end_sec)`` list — e.g. loaded from
-            an existing Day 2 ``scenes.json`` — to skip re-running detection.
-        info: optional pre-computed `probe()` result, so a caller that already probed
-            the video (e.g. to build the output doc) doesn't pay for it twice.
-
-    Returns:
-        List of per-scene records: index, start/end sec, start/end timecode, caption.
-    """
+    """Detect scenes -> sample frames per scene -> dense JSON events per scene."""
     info = info or probe(video)
     if scenes is None:
         scenes = detect_scenes(video)
 
     cap_cfg = cfg["caption"]
     n = pick_frame_count(cap_cfg["frames_per_scene"], cap_cfg["max_frames_per_scene"])
-    prompt = cap_cfg["prompt"]
+    prompt_template = cap_cfg["dense_prompt"]
 
     client = GemmaClient(
         model=cfg["model"]["name"], host=cfg["model"]["host"],
@@ -143,27 +236,62 @@ def caption_video(
 
     records = []
     for i, (start, end) in enumerate(scenes):
-        frames = sample_frames_in_scene(video, start, end, n)
+        frame_samples = sample_frames_in_scene(video, start, end, n)
         try:
-            caption = caption_scene(client, frames, prompt)
+            result = caption_scene_dense(
+                client, frame_samples, prompt_template, start, end,
+            )
         finally:
-            shutil.rmtree(pathlib.Path(frames[0]).parent, ignore_errors=True)
-        print(f"[scene {i:02d}] {info.timecode(start)} -> {info.timecode(end)}  "
-              f"({len(frames)} frames): {caption}")
-        records.append({
+            shutil.rmtree(pathlib.Path(frame_samples[0][0]).parent, ignore_errors=True)
+
+        events = result["events"]
+        summary = (
+            f"{len(events)} event(s): " +
+            "; ".join(e["event"] for e in events[:3]) +
+            ("..." if len(events) > 3 else "")
+        )
+        if result.get("parse_error"):
+            print(f"[scene {i:02d}] {info.timecode(start)} -> {info.timecode(end)}  "
+                  f"PARSE FAILED: {result['parse_error']}")
+        else:
+            print(f"[scene {i:02d}] {info.timecode(start)} -> {info.timecode(end)}  "
+                  f"({len(frame_samples)} frames): {summary}")
+
+        record = {
             "index": i,
             "start_sec": round(start, 3),
             "end_sec": round(end, 3),
             "start_tc": info.timecode(start),
             "end_tc": info.timecode(end),
-            "caption": caption,
-        })
+            "events": events,
+        }
+        if result.get("parse_error"):
+            record["parse_error"] = result["parse_error"]
+            record["raw_response"] = result.get("raw_response", "")
+        records.append(record)
     return records
 
 
+def validate_scene_record(record: dict) -> None:
+    """Day 4 schema check: ``events`` list, no legacy ``caption`` string."""
+    if "caption" in record:
+        raise ValueError("Day 4 schema superseded Day 3 'caption'; use 'events' instead")
+    if "events" not in record:
+        raise ValueError("scene record missing 'events'")
+    if not isinstance(record["events"], list):
+        raise ValueError("'events' must be a list")
+
+
 def build_captions_doc(video: str, info: VideoInfo, records: list[dict]) -> dict:
-    """Assemble the JSON-serializable captions document (mirrors scene_detect's scenes doc)."""
+    """Assemble the Day 4 JSON-serializable captions document.
+
+    Breaking change from Day 3: each scene record carries ``events: [{event,
+    start_time, end_time}, ...]`` instead of a single ``caption`` string.
+    """
+    for rec in records:
+        validate_scene_record(rec)
     return {
+        "schema": "day4_dense_events",
         "video": info.path,
         "duration_sec": round(info.duration, 3),
         "scene_count": len(records),
@@ -184,7 +312,7 @@ def load_config(path: str) -> dict:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Day 3 per-scene captioning")
+    ap = argparse.ArgumentParser(description="Day 4 dense per-scene captioning (timestamped JSON events)")
     ap.add_argument("--video", required=True, help="path to the input video")
     ap.add_argument("--scenes", default=None,
                     help="path to an existing scenes.json (skips re-running detection)")
@@ -212,7 +340,7 @@ def main() -> None:
     write_json_doc(doc, args.out)
 
     print(f"\n[write] {args.out}")
-    print(f"[done] {len(records)} scene captions written.")
+    print(f"[done] {len(records)} scene records written.")
 
 
 if __name__ == "__main__":

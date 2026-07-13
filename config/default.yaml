@@ -14,7 +14,13 @@ sampling:
 caption:
   frames_per_scene: 4       # evenly-spaced frames sampled within each scene
   max_frames_per_scene: 8   # hard cap so a long/force-split scene can't overflow context
-  prompt: "These frames are from one continuous shot, in order. Describe what happens."
+  dense_prompt: >
+    This scene spans {scene_start}s to {scene_end}s of the full video. Frame timestamps below
+    are absolute seconds from the start of the video (NOT offsets from the scene start):
+    {frame_timestamps}. Identify one or more distinct events. For each event return its real
+    start_time and end_time in absolute video seconds, using ONLY the timestamps shown — do not
+    guess times outside what you are given. Return JSON: {"events": [{"event": str,
+    "start_time": float, "end_time": float}, ...]}.
 
 paths:
   data_dir: "data"

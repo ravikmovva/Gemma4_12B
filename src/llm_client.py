@@ -38,6 +38,63 @@ class GemmaClient:
         )
         return resp["message"]["content"].strip()
 
+    def caption_json(
+        self,
+        image_paths: Sequence[str],
+        prompt: str,
+        *,
+        json_schema: dict | str | None = None,
+    ) -> str:
+        """Like `caption()`, but request structured JSON from Ollama.
+
+        ``json_schema`` may be a JSON-schema dict (Ollama ``format`` param) or the
+        string ``"json"`` for schema-free JSON mode. Day 4 uses a schema so the model
+        returns a predictable ``events`` list.
+        """
+        if not image_paths:
+            raise ValueError("caption_json() needs at least one image path")
+        fmt: dict | str = json_schema if json_schema is not None else "json"
+        resp = self._client.chat(
+            model=self.model,
+            messages=[{
+                "role": "user",
+                "content": prompt,
+                "images": list(image_paths),
+            }],
+            format=fmt,
+            options={"temperature": self.temperature, "num_ctx": self.num_ctx},
+        )
+        return resp["message"]["content"].strip()
+
+    def caption_json_with_stats(
+        self,
+        image_paths: Sequence[str],
+        prompt: str,
+        *,
+        json_schema: dict | str | None = None,
+    ) -> dict:
+        """Like `caption_json()`, but also returns latency and Ollama token counts."""
+        if not image_paths:
+            raise ValueError("caption_json_with_stats() needs at least one image path")
+        fmt: dict | str = json_schema if json_schema is not None else "json"
+        t0 = time.perf_counter()
+        resp = self._client.chat(
+            model=self.model,
+            messages=[{
+                "role": "user",
+                "content": prompt,
+                "images": list(image_paths),
+            }],
+            format=fmt,
+            options={"temperature": self.temperature, "num_ctx": self.num_ctx},
+        )
+        return {
+            "text": resp["message"]["content"].strip(),
+            "wall_seconds": time.perf_counter() - t0,
+            "prompt_tokens": resp.get("prompt_eval_count"),
+            "eval_tokens": resp.get("eval_count"),
+        }
+
     def caption_with_stats(self, image_paths: Sequence[str], prompt: str) -> dict:
         """Like `caption()`, but also surfaces wall-clock latency and Ollama's own
         token counts (`prompt_eval_count`, `eval_count`) — used by Day 3's frames-per-
