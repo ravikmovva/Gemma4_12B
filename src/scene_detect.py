@@ -1,29 +1,54 @@
 """Day 2 — scene detection (cut the hour into short, coherent scenes).
 
-Today only builds the *measurement* foundation: `probe()`, which reads real video
-metadata from ``ffprobe``. The Day 1 traps we are deliberately avoiding here:
+Reads real video metadata from ``ffprobe`` (never the filename or an assumed fps), then
+segments the video with a choice of detector, merges flicker cuts, and force-splits any
+still-too-long span so nothing is unbounded. Boundaries double as timestamps for later days.
 
+Day 1 traps deliberately avoided here:
   - ``5mins.mp4`` was actually ~52s — never trust the filename.
   - fps is often fractional (29.97 = 30000/1001) — never assume an integer.
-  - frame counts / durations reported by the decoder can disagree with the container.
+  - decoder frame counts can disagree with the container — prefer ffprobe, derive if missing.
+  - "every scene identical" — an optional frame-integrity guard flags black/duplicate frames.
 
-So we go to ``ffprobe`` (the container's own metadata) rather than an assumed fps.
-`detect_scenes()` (ContentDetector + max-length force-split) lands in the next task.
+Config: all knobs default from ``config/default.yaml`` (`scene:` block); CLI flags override.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import os
 import pathlib
 import shutil
 import subprocess
 from dataclasses import dataclass
 from fractions import Fraction
 
-from scenedetect import ContentDetector, detect
+import yaml
+from scenedetect import AdaptiveDetector, ContentDetector, SceneManager, open_video
+
+_ROOT = pathlib.Path(__file__).resolve().parents[1]
+_CONFIG = _ROOT / "config" / "default.yaml"
 
 
+# --------------------------------------------------------------------------- config
+def load_scene_config(path: pathlib.Path = _CONFIG) -> dict:
+    """Return the `scene:` block from config, with safe fallbacks if absent."""
+    defaults = {
+        "detector": "content", "threshold": 24.0, "adaptive_threshold": 3.0,
+        "min_len": 2.0, "max_len": 90.0, "downscale": 0, "frame_skip": 0,
+        "verify_frames": True,
+    }
+    try:
+        cfg = yaml.safe_load(path.read_text()) or {}
+        defaults.update(cfg.get("scene", {}) or {})
+    except FileNotFoundError:
+        pass
+    return defaults
+
+
+# --------------------------------------------------------------------------- probe
 @dataclass(frozen=True)
 class VideoInfo:
     """Trustworthy, ffprobe-sourced facts about a video's primary video stream."""
@@ -68,11 +93,7 @@ def _run_ffprobe(path: str) -> dict:
 
 
 def _parse_fps(stream: dict) -> float:
-    """Resolve a frame-rate fraction to a float, preferring average over base rate.
-
-    ``avg_frame_rate`` reflects the real average (best for variable-frame-rate clips);
-    ``r_frame_rate`` is the base/ideal rate. Either can be "0/0" when unknown.
-    """
+    """Resolve a frame-rate fraction to a float, preferring average over base rate."""
     for key in ("avg_frame_rate", "r_frame_rate"):
         raw = stream.get(key, "0/0")
         try:
@@ -85,18 +106,13 @@ def _parse_fps(stream: dict) -> float:
 
 
 def probe(path: str) -> VideoInfo:
-    """Read real fps / duration / frame count for a video via ffprobe.
-
-    Prefers container-level metadata and derives any missing field from the others
-    rather than assuming a value. Raises SystemExit with a clear message on failure.
-    """
+    """Read real fps / duration / frame count for a video via ffprobe."""
     data = _run_ffprobe(path)
     stream = data["streams"][0]
     fmt = data.get("format", {})
 
     fps = _parse_fps(stream)
 
-    # Duration: prefer the container's, fall back to the stream's.
     duration = 0.0
     for src in (fmt.get("duration"), stream.get("duration")):
         try:
@@ -106,13 +122,11 @@ def probe(path: str) -> VideoInfo:
         if duration > 0:
             break
 
-    # Frame count: use ffprobe's if it's a real number, else derive from duration * fps.
     try:
         frame_count = int(stream["nb_frames"])
     except (KeyError, ValueError, TypeError):
         frame_count = int(round(duration * fps)) if duration and fps else 0
 
-    # If duration was missing but we have frames + fps, reconstruct it.
     if duration <= 0 and frame_count and fps:
         duration = frame_count / fps
 
@@ -120,23 +134,30 @@ def probe(path: str) -> VideoInfo:
         raise SystemExit(f"Unusable metadata for {path!r} (fps={fps}, duration={duration}).")
 
     return VideoInfo(
-        path=path,
-        fps=fps,
-        duration=duration,
-        frame_count=frame_count,
-        width=int(stream.get("width", 0)),
-        height=int(stream.get("height", 0)),
+        path=path, fps=fps, duration=duration, frame_count=frame_count,
+        width=int(stream.get("width", 0)), height=int(stream.get("height", 0)),
     )
 
 
-def _force_split(start: float, end: float, max_len: float) -> list[tuple[float, float]]:
-    """Split a [start, end) span into equal chunks no longer than ``max_len``.
+def partial_sha(path: str, chunk: int = 1 << 20) -> str:
+    """Cheap content fingerprint: sha256 of (size + first 1MB + last 1MB).
 
-    Used when the content detector finds no cut inside a long span (e.g. a forklift
-    gradually entering never trips a hard cut). Equal chunks keep boundaries tidy and
-    avoid a tiny remainder segment; the final chunk snaps to ``end`` to avoid rounding
-    drift.
+    A full hash of an hour of footage is slow; this catches a changed/replaced file for
+    reproducibility without reading the whole thing.
     """
+    size = os.path.getsize(path)
+    h = hashlib.sha256(str(size).encode())
+    with open(path, "rb") as f:
+        h.update(f.read(chunk))
+        if size > chunk:
+            f.seek(-chunk, os.SEEK_END)
+            h.update(f.read(chunk))
+    return h.hexdigest()[:16]
+
+
+# --------------------------------------------------------------------------- segmenting
+def _force_split(start: float, end: float, max_len: float) -> list[tuple[float, float]]:
+    """Split [start, end) into equal chunks no longer than ``max_len``."""
     span = end - start
     if max_len <= 0 or span <= max_len:
         return [(start, end)]
@@ -148,87 +169,153 @@ def _force_split(start: float, end: float, max_len: float) -> list[tuple[float, 
 
 
 def _merge_short(scenes: list[tuple[float, float]], min_len: float) -> list[tuple[float, float]]:
-    """Merge scenes shorter than ``min_len`` into a neighbor (flicker guard).
+    """Merge scenes shorter than ``min_len`` into their *nearer/shorter* neighbor.
 
-    Brief brightness spikes (headlights, auto-exposure) can trip false cuts, producing
-    sub-second scenes. We fold each too-short scene *forward* into the following one; a
-    trailing too-short scene folds *back* into the previous. Merging only grows scenes,
-    so one pass is enough. A single whole-video scene shorter than ``min_len`` is left
-    as-is (nothing to merge into).
+    Brief brightness spikes (headlights, auto-exposure) trip false cuts, producing sub-second
+    scenes. Repeatedly fold the single shortest under-length scene into whichever adjacent
+    neighbor is shorter (keeps segment sizes balanced) until none remain or one scene is left.
     """
     if min_len <= 0 or len(scenes) <= 1:
         return scenes
-    merged: list[list[float]] = [list(scenes[0])]
-    for start, end in scenes[1:]:
-        prev = merged[-1]
-        if (prev[1] - prev[0]) < min_len:
-            prev[1] = end            # previous still too short → absorb this scene
+    work = [list(s) for s in scenes]
+    while len(work) > 1:
+        idx, dur = min(((i, e - s) for i, (s, e) in enumerate(work)), key=lambda t: t[1])
+        if dur >= min_len:
+            break
+        if idx == 0:
+            j = 1
+        elif idx == len(work) - 1:
+            j = idx - 1
         else:
-            merged.append([start, end])
-    # A trailing too-short scene has no "next" to absorb it → fold back into its neighbor.
-    if len(merged) >= 2 and (merged[-1][1] - merged[-1][0]) < min_len:
-        merged[-2][1] = merged[-1][1]
-        merged.pop()
-    return [(s, e) for s, e in merged]
+            left = work[idx - 1][1] - work[idx - 1][0]
+            right = work[idx + 1][1] - work[idx + 1][0]
+            j = idx - 1 if left <= right else idx + 1
+        lo, hi = min(idx, j), max(idx, j)
+        work[lo] = [work[lo][0], work[hi][1]]
+        del work[hi]
+    return [(s, e) for s, e in work]
+
+
+def _build_detector(detector: str, threshold: float, adaptive_threshold: float,
+                    min_len_frames: int):
+    """ContentDetector (frame-to-frame difference) or AdaptiveDetector (rolling average).
+
+    Adaptive is more robust to gradual transitions and camera motion — e.g. a forklift
+    slowly entering that never trips a hard content cut.
+    """
+    if detector == "adaptive":
+        return AdaptiveDetector(adaptive_threshold=adaptive_threshold,
+                                min_scene_len=min_len_frames)
+    if detector == "content":
+        return ContentDetector(threshold=threshold, min_scene_len=min_len_frames)
+    raise SystemExit(f"Unknown detector {detector!r} (use 'content' or 'adaptive').")
 
 
 def detect_scenes(
     path: str,
-    threshold: float = 24.0,   # tuned Day 2 (task 8); see outputs/day2_findings.md
+    threshold: float = 24.0,
     min_len: float = 2.0,
     max_len: float = 90.0,
+    *,
+    detector: str = "content",
+    adaptive_threshold: float = 3.0,
+    downscale: int = 0,
+    frame_skip: int = 0,
+    info: VideoInfo | None = None,
 ) -> list[tuple[float, float]]:
-    """Return a list of ``(start_sec, end_sec)`` scenes for a video.
+    """Return a list of ``(start_sec, end_sec)`` scenes.
 
-    Strategy (Day 2), in order:
-      1. content-aware cuts via ContentDetector (or one scene if none found);
-      2. merge scenes shorter than ``min_len`` into a neighbor (kill flicker cuts);
-      3. force-split anything longer than ``max_len`` so no segment is unbounded.
-
-    Merge runs before the force-split so we de-noise the *detected* cuts rather than the
-    uniform force-split chunks.
+    Order: detect cuts → merge flicker (<min_len) → force-split (>max_len). ``downscale`` and
+    ``frame_skip`` speed up detection on hour-scale video (frame_skip is ignored for the
+    adaptive detector, which needs consecutive frames).
     """
-    info = probe(path)
+    info = info or probe(path)
+    min_len_frames = max(1, int(round(min_len * info.fps)))
 
-    # ContentDetector keys on frame-to-frame content difference; lower threshold = more
-    # cuts. detect() returns [] when it finds no cut — treat that as a single scene.
-    raw = detect(path, ContentDetector(threshold=threshold))
-    if raw:
-        scenes = [(s.seconds, e.seconds) for s, e in raw]
-    else:
-        scenes = [(0.0, info.duration)]
+    video = open_video(path)
+    sm = SceneManager()
+    if downscale and int(downscale) > 0:
+        sm.auto_downscale = False
+        sm.downscale = int(downscale)
+    sm.add_detector(_build_detector(detector, threshold, adaptive_threshold, min_len_frames))
+
+    fs = int(frame_skip or 0)
+    if fs > 0 and detector == "adaptive":
+        print("[warn] frame_skip ignored for the adaptive detector (needs consecutive frames).")
+        fs = 0
+    sm.detect_scenes(video, frame_skip=fs, show_progress=False)
+
+    raw = sm.get_scene_list()
+    scenes = [(s.seconds, e.seconds) for s, e in raw] if raw else [(0.0, info.duration)]
 
     scenes = _merge_short(scenes, min_len)
-
     forced: list[tuple[float, float]] = []
     for start, end in scenes:
         forced.extend(_force_split(start, end, max_len))
     return forced
 
 
-def build_scenes_doc(
-    info: VideoInfo,
-    scenes: list[tuple[float, float]],
-    *,
-    threshold: float,
-    min_len: float,
-    max_len: float,
-) -> dict:
-    """Assemble the JSON-serializable scenes document.
+# --------------------------------------------------------------------------- verify frames
+def _ahash(gray) -> int:
+    import cv2
+    small = cv2.resize(gray, (8, 8), interpolation=cv2.INTER_AREA)
+    bits = (small >= small.mean()).flatten()
+    val = 0
+    for b in bits:
+        val = (val << 1) | int(b)
+    return val
 
-    Records the detection parameters alongside the results so a run is reproducible
-    (the plan's guardrail: a threshold is a knob, not a truth — note what it was).
+
+def verify_frames(path: str, scenes: list[tuple[float, float]],
+                  black_thresh: float = 8.0) -> list[str]:
+    """Sanity-check the frames behind the boundaries (the 'every scene identical' trap).
+
+    Grabs each scene's mid-frame and warns if it is near-black or byte-identical (perceptual
+    hash) to the previous scene's — a signature of a bad seek/decode rather than real content.
     """
+    try:
+        import cv2
+    except ImportError:
+        return ["opencv not installed — skipped frame-integrity check"]
+    cap = cv2.VideoCapture(path)
+    if not cap.isOpened():
+        return [f"could not open {path!r} to verify frames"]
+    warnings: list[str] = []
+    prev = None
+    for i, (s, e) in enumerate(scenes):
+        mid = (s + e) / 2.0
+        cap.set(cv2.CAP_PROP_POS_MSEC, mid * 1000.0)
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            warnings.append(f"scene {i}: could not read mid-frame at {mid:.1f}s")
+            continue
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        if float(gray.mean()) < black_thresh:
+            warnings.append(f"scene {i}: mid-frame near-black (mean={gray.mean():.1f})")
+        h = _ahash(gray)
+        if prev is not None and h == prev:
+            warnings.append(
+                f"scene {i}: mid-frame identical to scene {i-1} (possible bad seek/decode)")
+        prev = h
+    cap.release()
+    return warnings
+
+
+# --------------------------------------------------------------------------- output
+def build_scenes_doc(info: VideoInfo, scenes: list[tuple[float, float]], *,
+                     params: dict, warnings: list[str] | None = None) -> dict:
+    """Assemble the JSON-serializable scenes document (params recorded for reproducibility)."""
+    import scenedetect
     return {
         "video": info.path,
+        "video_sha": partial_sha(info.path),
         "duration_sec": round(info.duration, 3),
         "fps": round(info.fps, 3),
-        "params": {
-            "detector": "content",
-            "threshold": threshold,
-            "min_len": min_len,
-            "max_len": max_len,
-        },
+        "frame_count": info.frame_count,
+        "resolution": [info.width, info.height],
+        "scenedetect_version": scenedetect.__version__,
+        "params": params,
+        "warnings": warnings or [],
         "scene_count": len(scenes),
         "scenes": [
             {
@@ -245,23 +332,33 @@ def build_scenes_doc(
 
 
 def write_scenes_json(doc: dict, out_path: str) -> None:
-    """Write the scenes document to ``out_path`` (creating parent dirs)."""
     path = pathlib.Path(out_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, indent=2) + "\n")
 
 
+# --------------------------------------------------------------------------- CLI
 def main() -> None:
+    cfg = load_scene_config()
     ap = argparse.ArgumentParser(description="Day 2 scene detection")
     ap.add_argument("--video", required=True, help="path to the input video")
-    ap.add_argument("--threshold", type=float, default=24.0,
-                    help="ContentDetector sensitivity (lower = more cuts); tuned default 24")
-    ap.add_argument("--min-len", type=float, default=2.0,
-                    help="seconds; shorter detections merge into a neighbor")
-    ap.add_argument("--max-len", type=float, default=90.0,
+    ap.add_argument("--detector", choices=["content", "adaptive"], default=cfg["detector"],
+                    help="content = frame-to-frame diff; adaptive = rolling avg (gradual cuts)")
+    ap.add_argument("--threshold", type=float, default=cfg["threshold"],
+                    help="ContentDetector sensitivity (lower = more cuts)")
+    ap.add_argument("--adaptive-threshold", type=float, default=cfg["adaptive_threshold"],
+                    help="AdaptiveDetector sensitivity (used when --detector adaptive)")
+    ap.add_argument("--min-len", type=float, default=cfg["min_len"],
+                    help="seconds; shorter detections merge into the nearer/shorter neighbor")
+    ap.add_argument("--max-len", type=float, default=cfg["max_len"],
                     help="seconds; force-split any segment longer than this")
-    ap.add_argument("--out", default="outputs/scenes.json",
-                    help="where to write the scenes JSON")
+    ap.add_argument("--downscale", type=int, default=cfg["downscale"],
+                    help="0 = auto; else integer factor (e.g. 2, 3) to speed up detection")
+    ap.add_argument("--frame-skip", type=int, default=cfg["frame_skip"],
+                    help="0 = every frame; >0 speeds up but reduces accuracy (content only)")
+    ap.add_argument("--no-verify", action="store_true",
+                    help="skip the frame-integrity check")
+    ap.add_argument("--out", default="outputs/scenes.json", help="where to write scenes JSON")
     args = ap.parse_args()
 
     info = probe(args.video)
@@ -271,17 +368,33 @@ def main() -> None:
     print(f"  frames     : {info.frame_count}")
     print(f"  duration   : {info.duration:.3f}s  ({info.timecode(info.duration)})")
 
-    scenes = detect_scenes(args.video, args.threshold, args.min_len, args.max_len)
-    print(f"\n[scenes] {len(scenes)} detected "
-          f"(threshold={args.threshold}, max_len={args.max_len}s)")
-    for i, (start, end) in enumerate(scenes):
-        print(f"  {i:02d}  {info.timecode(start)} → {info.timecode(end)}  "
-              f"({end - start:.2f}s)")
-
-    doc = build_scenes_doc(
-        info, scenes,
-        threshold=args.threshold, min_len=args.min_len, max_len=args.max_len,
+    scenes = detect_scenes(
+        args.video, args.threshold, args.min_len, args.max_len,
+        detector=args.detector, adaptive_threshold=args.adaptive_threshold,
+        downscale=args.downscale, frame_skip=args.frame_skip, info=info,
     )
+    print(f"\n[scenes] {len(scenes)} detected  "
+          f"(detector={args.detector}, threshold={args.threshold}, "
+          f"downscale={args.downscale or 'auto'}, max_len={args.max_len}s)")
+    for i, (start, end) in enumerate(scenes):
+        print(f"  {i:02d}  {info.timecode(start)} → {info.timecode(end)}  ({end - start:.2f}s)")
+
+    warnings: list[str] = []
+    if not args.no_verify and cfg.get("verify_frames", True):
+        warnings = verify_frames(args.video, scenes)
+        if warnings:
+            print("\n[verify] frame-integrity warnings:")
+            for w in warnings:
+                print(f"  ! {w}")
+        else:
+            print("\n[verify] frames look distinct and non-black.")
+
+    params = {
+        "detector": args.detector, "threshold": args.threshold,
+        "adaptive_threshold": args.adaptive_threshold, "min_len": args.min_len,
+        "max_len": args.max_len, "downscale": args.downscale, "frame_skip": args.frame_skip,
+    }
+    doc = build_scenes_doc(info, scenes, params=params, warnings=warnings)
     write_scenes_json(doc, args.out)
     print(f"\n[write] {args.out}")
 

@@ -8,6 +8,8 @@ data/*
 !data/.gitkeep
 outputs/*
 !outputs/.gitkeep
+bench/results/*
+!bench/results/.gitkeep
 
 # Local model files / caches
 *.gguf
