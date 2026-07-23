@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_1mYtNMDFyXQ",
+  "youtube_id": "1mYtNMDFyXQ",
+  "duration_sec": 110.38,
+  "events": [
+    {
+      "event": "a man and woman are seated inside a county jail.",
+      "start_time": 0.0,
+      "end_time": 7.17
+    },
+    {
+      "event": "They drink tea and look at each other.",
+      "start_time": 13.8,
+      "end_time": 54.09
+    },
+    {
+      "event": "The man does silly antics from time to time.",
+      "start_time": 64.57,
+      "end_time": 110.38
+    }
+  ]
+}

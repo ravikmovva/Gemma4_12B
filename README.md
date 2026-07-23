@@ -48,7 +48,25 @@ python scripts/check_env.py
 python src/baseline_naive.py --video data/sample_short.mp4
 ```
 
-## The week at a glance
+## Eval set (ActivityNet Captions)
+
+Quality scoring uses a frozen subset of [ActivityNet Captions](https://cs.stanford.edu/people/ranjaykrishna/densevid/) validation annotations (public JSON; videos from YouTube):
+
+```bash
+python scripts/prepare_activitynet_eval.py              # manifest + gold labels (30 videos)
+python scripts/prepare_activitynet_eval.py --download-videos   # fetch MP4s (yt-dlp; some ids may be dead)
+```
+
+Artifacts: `data/eval_scenes/manifest.json`, `data/eval_scenes/gold/*.json` (committed). Videos stay under `data/activitynet/videos/` (git-ignored).
+
+Run quality + efficiency comparison (uses manifest from config):
+
+```bash
+python bench/compare_models.py --dry-run --cap-videos 2   # smoke test, no Ollama
+python bench/compare_models.py --cap-videos 5 --models g12,q32   # real run on subset
+python bench/score_predictions.py bench/results/predictions_<stamp>.jsonl   # re-score only
+```
+
 
 | Day | Adds | Fixes the gap from |
 |-----|------|--------------------|

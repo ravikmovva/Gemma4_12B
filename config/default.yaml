@@ -34,13 +34,14 @@ scene:
 
 bench:                       # Day 6 model comparison (see PLAN_DAY6_MODEL_BENCH.md)
   models:
-    - {id: g12, tag: "gemma4:12b",       note: "baseline (pipeline default)"}
-    - {id: g31, tag: "gemma4:31b-q8",    note: "tight on 48GB — run solo, watch spillover"}
-    - {id: q32, tag: "qwen3-vl:32b-q4",  note: "cross-family"}
+    - {id: g12, tag: "gemma4:12b",              note: "baseline (pipeline default)"}
+    - {id: g31, tag: "gemma4:31b-it-q8_0",      note: "Q8 ~34GB — run solo, watch spillover"}
+    - {id: q32, tag: "qwen3-vl:32b-instruct",   note: "cross-family instruct, ~21GB Q4"}
   trials: 3                  # measured passes per model
   warmup: 1                  # discarded pass (pays model load + compile)
   seed: 1234                 # fixed for reproducible generation
-  # NOTE: g31/q32 tags are best-guesses — confirm the real Ollama tags before a real run.
+  eval_set: "data/eval_scenes/manifest.json"   # ActivityNet Captions val subset (see scripts/prepare_activitynet_eval.py)
+  # Pull missing models: ollama pull gemma4:31b-it-q8_0 && ollama pull qwen3-vl:32b-instruct
 
 paths:
   data_dir: "data"

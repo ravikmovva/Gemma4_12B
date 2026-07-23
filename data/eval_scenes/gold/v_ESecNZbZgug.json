@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_ESecNZbZgug",
+  "youtube_id": "ESecNZbZgug",
+  "duration_sec": 91.56,
+  "events": [
+    {
+      "event": "A black elliptical is shown and a woman dressed in red workout clothes gets on it and starts to exercise.",
+      "start_time": 0.0,
+      "end_time": 32.04
+    },
+    {
+      "event": "The front of the machine is shown and the woman presses a button to speed up the machine and moves faster.",
+      "start_time": 32.5,
+      "end_time": 64.09
+    },
+    {
+      "event": "Next,she gets off the bike and twists a knob to raise the incline of the machine and continues her workout.",
+      "start_time": 64.55,
+      "end_time": 91.56
+    }
+  ]
+}

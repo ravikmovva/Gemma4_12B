@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_0KTued0g034",
+  "youtube_id": "0KTued0g034",
+  "duration_sec": 56.82,
+  "events": [
+    {
+      "event": "Two boys are seen walking down a street followed by two police bikes and a large parade.",
+      "start_time": 0.0,
+      "end_time": 16.19
+    },
+    {
+      "event": "A marching band is shown playing various instruments down the street followed by more police cars riding behind.",
+      "start_time": 17.33,
+      "end_time": 55.12
+    }
+  ]
+}

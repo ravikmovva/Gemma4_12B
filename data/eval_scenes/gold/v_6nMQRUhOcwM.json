@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_6nMQRUhOcwM",
+  "youtube_id": "6nMQRUhOcwM",
+  "duration_sec": 49.69,
+  "events": [
+    {
+      "event": "A dog is seen running through a yard and performing various frisbee tricks with a woman.",
+      "start_time": 0.0,
+      "end_time": 14.91
+    },
+    {
+      "event": "The woman continues to throw the frisbee around while the dog chases after it and grabs it in it's mouth.",
+      "start_time": 14.41,
+      "end_time": 48.45
+    }
+  ]
+}

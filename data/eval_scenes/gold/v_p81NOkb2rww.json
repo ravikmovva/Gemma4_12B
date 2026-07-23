@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_p81NOkb2rww",
+  "youtube_id": "p81NOkb2rww",
+  "duration_sec": 100.52,
+  "events": [
+    {
+      "event": "These people are all shown watching the man keep the ball off of the ground for a long time and then everyone cheers.",
+      "start_time": 1.01,
+      "end_time": 33.67
+    },
+    {
+      "event": "Next lots of people are shown playing a game of soccer on the field.",
+      "start_time": 31.16,
+      "end_time": 100.52
+    }
+  ]
+}

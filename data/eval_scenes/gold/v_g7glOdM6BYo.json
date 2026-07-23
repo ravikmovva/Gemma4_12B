@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_g7glOdM6BYo",
+  "youtube_id": "g7glOdM6BYo",
+  "duration_sec": 80.46,
+  "events": [
+    {
+      "event": "A person is seen close up cutting the hooves of a pig and moving his hands around to see.",
+      "start_time": 3.22,
+      "end_time": 44.25
+    },
+    {
+      "event": "The person continues cutting the hooves as well as checking the teeth.",
+      "start_time": 44.25,
+      "end_time": 80.06
+    }
+  ]
+}

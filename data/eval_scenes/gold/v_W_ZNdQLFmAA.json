@@ -1,0 +1,38 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_W_ZNdQLFmAA",
+  "youtube_id": "W_ZNdQLFmAA",
+  "duration_sec": 58.33,
+  "events": [
+    {
+      "event": "We see a wall with peeling and chipped paint.",
+      "start_time": 0.0,
+      "end_time": 9.04
+    },
+    {
+      "event": "We see a man putting plaster on a ceiling then the man turns to leave.",
+      "start_time": 9.04,
+      "end_time": 28.0
+    },
+    {
+      "event": "We see another man putting plaster on the ceiling.",
+      "start_time": 28.0,
+      "end_time": 42.0
+    },
+    {
+      "event": "He hands the plaster to another man and gets another platform of plaster.",
+      "start_time": 42.0,
+      "end_time": 45.2
+    },
+    {
+      "event": "We see a man shovel plaster on a platform.",
+      "start_time": 45.2,
+      "end_time": 50.75
+    },
+    {
+      "event": "We see the finished room.",
+      "start_time": 52.5,
+      "end_time": 58.33
+    }
+  ]
+}

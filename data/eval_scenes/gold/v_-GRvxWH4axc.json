@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_-GRvxWH4axc",
+  "youtube_id": "-GRvxWH4axc",
+  "duration_sec": 21.97,
+  "events": [
+    {
+      "event": "A little girl at an outdoor event attempts to break a pinata by hitting it over and over again with a stick.",
+      "start_time": 0.11,
+      "end_time": 21.86
+    },
+    {
+      "event": "A barefoot little girl in a pink sundress and baseball cap, violently hits a pink, cat shaped, pinata over and over with a long stick as the pinata dangles in the air above her.",
+      "start_time": 0.77,
+      "end_time": 18.34
+    },
+    {
+      "event": "The girl stops hitting the pinata and walks away from it as a little boy approaches the pinata with a long stick as onlookers watch and other children mill around the lawn where this is happening.",
+      "start_time": 18.34,
+      "end_time": 21.86
+    }
+  ]
+}

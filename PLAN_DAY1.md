@@ -3,8 +3,6 @@
 **Theme:** Stand up the local environment and build a deliberately naive baseline, so the
 real gaps reveal themselves instead of being argued about in the abstract.
 
-**Owner:** Ravi (engineer) · **Reviewer:** Jeff (architect) · **Stakeholder:** Sergei (PM)
-
 ---
 
 ## 1. Why start with something we know is wrong
@@ -43,7 +41,7 @@ We do **not** try to fix these today. Today we prove they exist.
 | 5 | Run `src/baseline_naive.py`; confirm a fluent caption comes back | 30m | one caption |
 | 6 | Try the **full hour** clip; capture how/where it fails (context limit) | 30m | failure evidence |
 | 7 | Write `outputs/day1_findings.md`: the fluent caption + the 3 gaps, with examples | 30m | findings doc |
-| 8 | 15-min demo to Jeff & Sergei; agree the gaps and Day 2 target | 15m | sign-off |
+| 8 | Review: agree the gaps and Day 2 target | 15m | sign-off |
 
 ---
 
@@ -83,7 +81,7 @@ We do **not** try to fix these today. Today we prove they exist.
 - Is the true Gemma 4 12B multimodal tag available in our runtime, or do we need a specific build?
 - Does the one GPU hold the full-precision model at all, or do we need quantization sooner
   (currently planned for Day 5)?
-- Do we have representative footage (day **and** night, indoor **and** dock)? Sergei to source.
+- Do we have representative footage (short clips, varied content)? Source from ActivityNet Captions or local `data/`.
 
 ---
 

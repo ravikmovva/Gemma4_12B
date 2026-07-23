@@ -1,0 +1,28 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_tOCFOu8eOkU",
+  "youtube_id": "tOCFOu8eOkU",
+  "duration_sec": 17.51,
+  "events": [
+    {
+      "event": "A toddler is given an ice cream cone to eat by an unseen subject while sitting in a high chair.",
+      "start_time": 0.44,
+      "end_time": 17.25
+    },
+    {
+      "event": "A toddler is sitting in a high chair reaching for an ice cream cone.",
+      "start_time": 3.41,
+      "end_time": 5.08
+    },
+    {
+      "event": "A hand holding the cone approaches the girl with the cone and gives it to her.",
+      "start_time": 5.34,
+      "end_time": 10.68
+    },
+    {
+      "event": "The toddler takes the ice cream cone and begins to eat it.",
+      "start_time": 10.59,
+      "end_time": 16.98
+    }
+  ]
+}

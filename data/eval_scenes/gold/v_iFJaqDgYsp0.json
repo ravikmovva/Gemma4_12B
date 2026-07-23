@@ -1,0 +1,38 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_iFJaqDgYsp0",
+  "youtube_id": "iFJaqDgYsp0",
+  "duration_sec": 88.89,
+  "events": [
+    {
+      "event": "A man walks to a barbell and grips the handle.",
+      "start_time": 0.0,
+      "end_time": 19.11
+    },
+    {
+      "event": "The man  then lifts the weight over his head and stands up.",
+      "start_time": 22.22,
+      "end_time": 25.33
+    },
+    {
+      "event": "The man drops the weight, pumps his fist, and walks off.",
+      "start_time": 26.22,
+      "end_time": 29.33
+    },
+    {
+      "event": "The man  returns and lifts the weight to his shoulders then over his head.",
+      "start_time": 30.67,
+      "end_time": 78.66
+    },
+    {
+      "event": "The man  drops the weight and laughs and pumps his fist.",
+      "start_time": 81.78,
+      "end_time": 84.0
+    },
+    {
+      "event": "The man then walks off camera.",
+      "start_time": 84.44,
+      "end_time": 88.89
+    }
+  ]
+}

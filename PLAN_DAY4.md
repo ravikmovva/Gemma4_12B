@@ -7,8 +7,6 @@ timestamp** into the prompt and asks Gemma for **structured, multi-event JSON** 
 scene. The point isn't formatting — it's turning "when" into something the model *reasons about*
 from given context instead of guesses.
 
-**Owner:** Ravi (engineer) · **Reviewer:** Jeff (architect) · **Stakeholder:** Sergei (PM)
-
 **Carries forward:** Gap 2 (no per-event "when") is today's target — flagged explicitly in
 PLAN_DAY3.md §5/§9 and demonstrated live by `5mins.mp4`'s 52s single-caption blur
 (`outputs/day3_findings.md` §2, §4). Day 3's frame sampling, scene detection, and `GemmaClient`
@@ -73,7 +71,7 @@ scenes.json ──▶ for each scene (start,end):
 | 7 | Extend the known-answer test: `sample_short.mp4` should yield ≥1 event per scene, times inside scene bounds, ordered, and content still matches Day 3's truck/door split | 30m | green test |
 | 8 | Re-run Sintel + `5mins.mp4`; check whether dense events actually recover the multiple pedestrian/vehicle events Day 3 flagged as dropped (`day3_findings.md` §2) | 30m | sanity check |
 | 9 | Document the temporal-resolution limit: an event that only appears in the last sampled frame has an uncertain true end (could extend past the sample gap) — decide whether to clamp `end_time` to scene end or flag low confidence | 25m | findings note |
-| 10 | 15-min demo to Jeff & Sergei; confirm Day 5 target (quantization to fit VRAM, per Friday's plan) | 15m | sign-off |
+| 10 | Review; confirm Day 5 target (quantization to fit VRAM) | 15m | sign-off |
 
 ---
 

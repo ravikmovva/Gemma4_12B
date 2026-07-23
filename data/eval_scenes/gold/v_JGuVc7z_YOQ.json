@@ -1,0 +1,28 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_JGuVc7z_YOQ",
+  "youtube_id": "JGuVc7z_YOQ",
+  "duration_sec": 89.17,
+  "events": [
+    {
+      "event": "Several people are standing on a green field.",
+      "start_time": 0.0,
+      "end_time": 89.17
+    },
+    {
+      "event": "They kick a ball back and forth.",
+      "start_time": 2.23,
+      "end_time": 89.17
+    },
+    {
+      "event": "Three people are standing on the sidelines.",
+      "start_time": 7.58,
+      "end_time": 89.17
+    },
+    {
+      "event": "They then walk around aimlessly.",
+      "start_time": 78.47,
+      "end_time": 89.17
+    }
+  ]
+}

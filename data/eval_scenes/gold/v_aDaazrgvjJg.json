@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_aDaazrgvjJg",
+  "youtube_id": "aDaazrgvjJg",
+  "duration_sec": 23.29,
+  "events": [
+    {
+      "event": "A woman raise a weight until her shoulders, then she steps out a foot and raise the weight above her hear.",
+      "start_time": 0.0,
+      "end_time": 20.73
+    },
+    {
+      "event": "Then, the woman drops the weight to the floor.",
+      "start_time": 20.73,
+      "end_time": 23.29
+    }
+  ]
+}

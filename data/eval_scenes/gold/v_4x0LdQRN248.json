@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_4x0LdQRN248",
+  "youtube_id": "4x0LdQRN248",
+  "duration_sec": 22.55,
+  "events": [
+    {
+      "event": "A man is standing at a table with a blue mask on.",
+      "start_time": 0.0,
+      "end_time": 21.65
+    },
+    {
+      "event": "He begins welding something on the table.",
+      "start_time": 7.89,
+      "end_time": 21.76
+    },
+    {
+      "event": "He stops welding and starts to lift his mask.",
+      "start_time": 22.21,
+      "end_time": 22.55
+    }
+  ]
+}

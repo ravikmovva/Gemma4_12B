@@ -6,6 +6,8 @@ __pycache__/
 # Data & artifacts (never commit footage or generated captions)
 data/*
 !data/.gitkeep
+!data/eval_scenes/
+!data/eval_scenes/**
 outputs/*
 !outputs/.gitkeep
 bench/results/*

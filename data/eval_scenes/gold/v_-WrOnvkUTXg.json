@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_-WrOnvkUTXg",
+  "youtube_id": "-WrOnvkUTXg",
+  "duration_sec": 36.49,
+  "events": [
+    {
+      "event": "They are doing a small drill of jumping from a kneeling position and then from the standing position going back down to kneeling by rolling down with the balls of their feet and repeating the whole exercise.",
+      "start_time": 0.0,
+      "end_time": 31.02
+    },
+    {
+      "event": "Two men are exercising in the park.",
+      "start_time": 0.0,
+      "end_time": 36.49
+    },
+    {
+      "event": "The men finish the exercise and walk off screen.",
+      "start_time": 31.2,
+      "end_time": 36.49
+    }
+  ]
+}

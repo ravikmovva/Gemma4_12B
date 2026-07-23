@@ -1,0 +1,280 @@
+{
+  "schema": "eval_manifest_v1",
+  "source": "activitynet_captions",
+  "split": "val_1",
+  "seed": 1234,
+  "video_count": 30,
+  "citation": "Krishna et al., Dense-Captioning Events in Videos, ICCV 2017. Annotations: val_1.json from densevid/captions.zip",
+  "videos": [
+    {
+      "index": 0,
+      "video_id": "v_6nMQRUhOcwM",
+      "youtube_id": "6nMQRUhOcwM",
+      "video_path": "data/activitynet/videos/v_6nMQRUhOcwM.mp4",
+      "duration_sec": 49.69,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_6nMQRUhOcwM.json"
+    },
+    {
+      "index": 1,
+      "video_id": "v_zqcJ0N_a6y8",
+      "youtube_id": "zqcJ0N_a6y8",
+      "video_path": "data/activitynet/videos/v_zqcJ0N_a6y8.mp4",
+      "duration_sec": 81.11,
+      "event_count": 5,
+      "gold_path": "data/eval_scenes/gold/v_zqcJ0N_a6y8.json"
+    },
+    {
+      "index": 2,
+      "video_id": "v_Oent5pguFk4",
+      "youtube_id": "Oent5pguFk4",
+      "video_path": "data/activitynet/videos/v_Oent5pguFk4.mp4",
+      "duration_sec": 21.18,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_Oent5pguFk4.json"
+    },
+    {
+      "index": 3,
+      "video_id": "v_UcVbSLmILaY",
+      "youtube_id": "UcVbSLmILaY",
+      "video_path": "data/activitynet/videos/v_UcVbSLmILaY.mp4",
+      "duration_sec": 69.36,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_UcVbSLmILaY.json"
+    },
+    {
+      "index": 4,
+      "video_id": "v_0KTued0g034",
+      "youtube_id": "0KTued0g034",
+      "video_path": "data/activitynet/videos/v_0KTued0g034.mp4",
+      "duration_sec": 56.82,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_0KTued0g034.json"
+    },
+    {
+      "index": 5,
+      "video_id": "v_W_ZNdQLFmAA",
+      "youtube_id": "W_ZNdQLFmAA",
+      "video_path": "data/activitynet/videos/v_W_ZNdQLFmAA.mp4",
+      "duration_sec": 58.33,
+      "event_count": 6,
+      "gold_path": "data/eval_scenes/gold/v_W_ZNdQLFmAA.json"
+    },
+    {
+      "index": 6,
+      "video_id": "v_Po8gmt7hVTY",
+      "youtube_id": "Po8gmt7hVTY",
+      "video_path": "data/activitynet/videos/v_Po8gmt7hVTY.mp4",
+      "duration_sec": 92.13,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_Po8gmt7hVTY.json"
+    },
+    {
+      "index": 7,
+      "video_id": "v_1mYtNMDFyXQ",
+      "youtube_id": "1mYtNMDFyXQ",
+      "video_path": "data/activitynet/videos/v_1mYtNMDFyXQ.mp4",
+      "duration_sec": 110.38,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_1mYtNMDFyXQ.json"
+    },
+    {
+      "index": 8,
+      "video_id": "v_ESecNZbZgug",
+      "youtube_id": "ESecNZbZgug",
+      "video_path": "data/activitynet/videos/v_ESecNZbZgug.mp4",
+      "duration_sec": 91.56,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_ESecNZbZgug.json"
+    },
+    {
+      "index": 9,
+      "video_id": "v_iFJaqDgYsp0",
+      "youtube_id": "iFJaqDgYsp0",
+      "video_path": "data/activitynet/videos/v_iFJaqDgYsp0.mp4",
+      "duration_sec": 88.89,
+      "event_count": 6,
+      "gold_path": "data/eval_scenes/gold/v_iFJaqDgYsp0.json"
+    },
+    {
+      "index": 10,
+      "video_id": "v_aPzHheM0Egw",
+      "youtube_id": "aPzHheM0Egw",
+      "video_path": "data/activitynet/videos/v_aPzHheM0Egw.mp4",
+      "duration_sec": 64.3,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_aPzHheM0Egw.json"
+    },
+    {
+      "index": 11,
+      "video_id": "v_-GRvxWH4axc",
+      "youtube_id": "-GRvxWH4axc",
+      "video_path": "data/activitynet/videos/v_-GRvxWH4axc.mp4",
+      "duration_sec": 21.97,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_-GRvxWH4axc.json"
+    },
+    {
+      "index": 12,
+      "video_id": "v_qXD7myRvw0M",
+      "youtube_id": "qXD7myRvw0M",
+      "video_path": "data/activitynet/videos/v_qXD7myRvw0M.mp4",
+      "duration_sec": 28.33,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_qXD7myRvw0M.json"
+    },
+    {
+      "index": 13,
+      "video_id": "v_Fmr6mPyvE-g",
+      "youtube_id": "Fmr6mPyvE-g",
+      "video_path": "data/activitynet/videos/v_Fmr6mPyvE-g.mp4",
+      "duration_sec": 102.66,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_Fmr6mPyvE-g.json"
+    },
+    {
+      "index": 14,
+      "video_id": "v_ViCGpj478Ik",
+      "youtube_id": "ViCGpj478Ik",
+      "video_path": "data/activitynet/videos/v_ViCGpj478Ik.mp4",
+      "duration_sec": 46.81,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_ViCGpj478Ik.json"
+    },
+    {
+      "index": 15,
+      "video_id": "v_UhNgPK81rKM",
+      "youtube_id": "UhNgPK81rKM",
+      "video_path": "data/activitynet/videos/v_UhNgPK81rKM.mp4",
+      "duration_sec": 32.94,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_UhNgPK81rKM.json"
+    },
+    {
+      "index": 16,
+      "video_id": "v_p81NOkb2rww",
+      "youtube_id": "p81NOkb2rww",
+      "video_path": "data/activitynet/videos/v_p81NOkb2rww.mp4",
+      "duration_sec": 100.52,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_p81NOkb2rww.json"
+    },
+    {
+      "index": 17,
+      "video_id": "v_JXMD8Obk0yg",
+      "youtube_id": "JXMD8Obk0yg",
+      "video_path": "data/activitynet/videos/v_JXMD8Obk0yg.mp4",
+      "duration_sec": 63.07,
+      "event_count": 5,
+      "gold_path": "data/eval_scenes/gold/v_JXMD8Obk0yg.json"
+    },
+    {
+      "index": 18,
+      "video_id": "v_g7glOdM6BYo",
+      "youtube_id": "g7glOdM6BYo",
+      "video_path": "data/activitynet/videos/v_g7glOdM6BYo.mp4",
+      "duration_sec": 80.46,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_g7glOdM6BYo.json"
+    },
+    {
+      "index": 19,
+      "video_id": "v_er6fi7nYsuw",
+      "youtube_id": "er6fi7nYsuw",
+      "video_path": "data/activitynet/videos/v_er6fi7nYsuw.mp4",
+      "duration_sec": 16.09,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_er6fi7nYsuw.json"
+    },
+    {
+      "index": 20,
+      "video_id": "v_aDaazrgvjJg",
+      "youtube_id": "aDaazrgvjJg",
+      "video_path": "data/activitynet/videos/v_aDaazrgvjJg.mp4",
+      "duration_sec": 23.29,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_aDaazrgvjJg.json"
+    },
+    {
+      "index": 21,
+      "video_id": "v_4x0LdQRN248",
+      "youtube_id": "4x0LdQRN248",
+      "video_path": "data/activitynet/videos/v_4x0LdQRN248.mp4",
+      "duration_sec": 22.55,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_4x0LdQRN248.json"
+    },
+    {
+      "index": 22,
+      "video_id": "v_c-8GvZKndyQ",
+      "youtube_id": "c-8GvZKndyQ",
+      "video_path": "data/activitynet/videos/v_c-8GvZKndyQ.mp4",
+      "duration_sec": 91.77,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_c-8GvZKndyQ.json"
+    },
+    {
+      "index": 23,
+      "video_id": "v_WMVJqLMtaws",
+      "youtube_id": "WMVJqLMtaws",
+      "video_path": "data/activitynet/videos/v_WMVJqLMtaws.mp4",
+      "duration_sec": 109.48,
+      "event_count": 4,
+      "gold_path": "data/eval_scenes/gold/v_WMVJqLMtaws.json"
+    },
+    {
+      "index": 24,
+      "video_id": "v_OWyqpSBJH8M",
+      "youtube_id": "OWyqpSBJH8M",
+      "video_path": "data/activitynet/videos/v_OWyqpSBJH8M.mp4",
+      "duration_sec": 60.37,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_OWyqpSBJH8M.json"
+    },
+    {
+      "index": 25,
+      "video_id": "v_-WrOnvkUTXg",
+      "youtube_id": "-WrOnvkUTXg",
+      "video_path": "data/activitynet/videos/v_-WrOnvkUTXg.mp4",
+      "duration_sec": 36.49,
+      "event_count": 3,
+      "gold_path": "data/eval_scenes/gold/v_-WrOnvkUTXg.json"
+    },
+    {
+      "index": 26,
+      "video_id": "v_WXST-TXQjoU",
+      "youtube_id": "WXST-TXQjoU",
+      "video_path": "data/activitynet/videos/v_WXST-TXQjoU.mp4",
+      "duration_sec": 14.9,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_WXST-TXQjoU.json"
+    },
+    {
+      "index": 27,
+      "video_id": "v_E5zIMqTj4nc",
+      "youtube_id": "E5zIMqTj4nc",
+      "video_path": "data/activitynet/videos/v_E5zIMqTj4nc.mp4",
+      "duration_sec": 103.96,
+      "event_count": 2,
+      "gold_path": "data/eval_scenes/gold/v_E5zIMqTj4nc.json"
+    },
+    {
+      "index": 28,
+      "video_id": "v_tOCFOu8eOkU",
+      "youtube_id": "tOCFOu8eOkU",
+      "video_path": "data/activitynet/videos/v_tOCFOu8eOkU.mp4",
+      "duration_sec": 17.51,
+      "event_count": 4,
+      "gold_path": "data/eval_scenes/gold/v_tOCFOu8eOkU.json"
+    },
+    {
+      "index": 29,
+      "video_id": "v_JGuVc7z_YOQ",
+      "youtube_id": "JGuVc7z_YOQ",
+      "video_path": "data/activitynet/videos/v_JGuVc7z_YOQ.mp4",
+      "duration_sec": 89.17,
+      "event_count": 4,
+      "gold_path": "data/eval_scenes/gold/v_JGuVc7z_YOQ.json"
+    }
+  ]
+}

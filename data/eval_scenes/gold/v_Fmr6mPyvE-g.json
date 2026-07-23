@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_Fmr6mPyvE-g",
+  "youtube_id": "Fmr6mPyvE-g",
+  "duration_sec": 102.66,
+  "events": [
+    {
+      "event": "woman is sitting with two kids in the lawn.",
+      "start_time": 0.0,
+      "end_time": 30.8
+    },
+    {
+      "event": "little kid is playing in a playground in a big park.",
+      "start_time": 0.0,
+      "end_time": 102.66
+    }
+  ]
+}

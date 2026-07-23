@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_Oent5pguFk4",
+  "youtube_id": "Oent5pguFk4",
+  "duration_sec": 21.18,
+  "events": [
+    {
+      "event": "A lady is riding an elliptical machine in a gym.",
+      "start_time": 0.0,
+      "end_time": 21.18
+    },
+    {
+      "event": "The lady looks towards the camera and talks.",
+      "start_time": 4.02,
+      "end_time": 11.75
+    },
+    {
+      "event": "The lady looks forward then back at the camera and smiles.",
+      "start_time": 17.15,
+      "end_time": 21.18
+    }
+  ]
+}

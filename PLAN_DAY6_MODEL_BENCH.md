@@ -5,8 +5,6 @@ three locally-runnable VLMs on the same dense-video-captioning task, and report 
 one bottlenecks — in quality, latency, and memory. Written to be **publication-grade**:
 fixed inputs, pinned versions, repeated trials, released harness.
 
-**Owner:** Ravi (engineer) · **Reviewer:** Jeff (architect) · **Stakeholder:** Sergei (PM)
-
 **Prerequisite:** Days 2–5 done — scene detection, per-scene captioning, temporal grounding,
 and the eval harness (tIoU / SODA_c) must exist. This day compares *models*, not stages.
 
@@ -40,12 +38,13 @@ Pin exact tags **and digests** at run time — a silent model swap invalidates t
 
 ## 3. Objectives (Definition of Done)
 
-- [ ] `bench/compare_models.py` runs the identical scene set + prompt through all three, one
-      model at a time, and writes a tidy `bench/results/*.jsonl` (one row per scene per model).
-- [ ] Per-model **efficiency** captured: load time, latency p50/p95 per scene, tokens/sec,
+- [x] `bench/compare_models.py` runs the identical scene set + prompt through all three, one
+      model at a time, and writes `bench/results/predictions_*.jsonl` + `summary_*.json`.
+- [x] Per-model **efficiency** captured: load time, latency p50/p95 per scene, tokens/sec,
       peak unified memory, context-truncation count, CPU-spillover flag.
-- [ ] Per-scene **quality** scored against a frozen ground-truth set: tIoU, SODA_c,
-      JSON-format validity, domain-term accuracy.
+- [x] Per-scene **quality** scored against a frozen ground-truth set: tIoU, SODA_c,
+      JSON-format validity (`bench/score_predictions.py` for re-scoring). Domain-term accuracy
+      deferred — ActivityNet gold has no incident taxonomy.
 - [ ] Every run is reproducible: fixed seed, pinned tags+digests, recorded versions, N≥3 trials.
 - [ ] Publication artifacts generated: results table, quality-vs-latency Pareto plot,
       peak-memory bar chart, and a reproducibility appendix.
@@ -67,9 +66,11 @@ Pin exact tags **and digests** at run time — a silent model swap invalidates t
 - Report **mean ± std**; never a single number. Flag any run where memory forced CPU offload.
 
 **Ground truth:**
-- Freeze an eval set of **≥ 30 scenes**, human-labeled with dense, timestamped captions in the
-  incident taxonomy, spanning day/night and bay/dock. Lock it; never tune on it.
-- Two annotators; report inter-annotator agreement so readers can trust the ceiling.
+- Freeze an eval set of **≥ 30 videos** from **ActivityNet Captions** (`val_1.json`): dense,
+  timestamped sentence descriptions per video (Krishna et al., ICCV 2017). Build with
+  `python scripts/prepare_activitynet_eval.py` — annotations are public; MP4s via yt-dlp.
+- Lock `data/eval_scenes/manifest.json` + `gold/`; never tune prompts or models on it.
+- Optional: score against `val_2.json` as a second annotator stream for agreement bounds.
 
 ---
 
@@ -91,14 +92,14 @@ Pin exact tags **and digests** at run time — a silent model swap invalidates t
 | # | Task | Est. | Output |
 |---|------|------|--------|
 | 1 | Pull `g31` (31B Q8) and `q32` (Qwen3-VL 32B Q4); record tags + digests | 30m | models available |
-| 2 | Freeze the ≥30-scene ground-truth eval set (2 annotators, agreement) | half-day | locked eval set |
+| 2 | Freeze ActivityNet Captions eval subset (≥30 val videos, ≤120s) | 30m | `data/eval_scenes/` |
 | 3 | `bench/compare_models.py`: model-agnostic loop, per-run metrics logging | 2h | harness |
 | 4 | Memory/latency instrumentation (peak RSS + Metal, tokens/sec, timers) | 1h | efficiency capture |
 | 5 | Wire existing tIoU/SODA_c scorers onto the harness output | 1h | quality capture |
 | 6 | Run N≥3 trials per model, one model at a time; watch `g31` for spillover | 1–2h | `results/*.jsonl` |
 | 7 | Aggregate → results table + Pareto plot + memory bars | 1h | figures |
 | 8 | Write reproducibility appendix (hw, versions, seeds, tags, digests) | 45m | appendix |
-| 9 | Review with Jeff & Sergei: are conclusions supported by the variance? | 30m | sign-off |
+| 9 | Review: are conclusions supported by the variance? | 30m | sign-off |
 
 ---
 

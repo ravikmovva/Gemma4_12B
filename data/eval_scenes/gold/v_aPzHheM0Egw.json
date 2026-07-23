@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_aPzHheM0Egw",
+  "youtube_id": "aPzHheM0Egw",
+  "duration_sec": 64.3,
+  "events": [
+    {
+      "event": "A person is seen laying plaster onto a roof and using a shovel to flatten it out.",
+      "start_time": 0.0,
+      "end_time": 29.26
+    },
+    {
+      "event": "The person continues laying plaster down while the camera pans around him from various sides.",
+      "start_time": 14.15,
+      "end_time": 64.3
+    }
+  ]
+}

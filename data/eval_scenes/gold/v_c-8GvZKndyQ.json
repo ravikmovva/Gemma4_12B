@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_c-8GvZKndyQ",
+  "youtube_id": "c-8GvZKndyQ",
+  "duration_sec": 91.77,
+  "events": [
+    {
+      "event": "A woman in a red outfit jumps on top of a balance beam.",
+      "start_time": 0.0,
+      "end_time": 8.26
+    },
+    {
+      "event": "She does her routine on the balance beam.",
+      "start_time": 8.26,
+      "end_time": 88.1
+    },
+    {
+      "event": "She does a large flip off and lands on a blue mat with her hands in the air.",
+      "start_time": 88.1,
+      "end_time": 91.77
+    }
+  ]
+}

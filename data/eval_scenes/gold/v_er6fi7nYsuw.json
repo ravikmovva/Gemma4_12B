@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_er6fi7nYsuw",
+  "youtube_id": "er6fi7nYsuw",
+  "duration_sec": 16.09,
+  "events": [
+    {
+      "event": "People are playing lacrosse on a field.",
+      "start_time": 0.0,
+      "end_time": 16.09
+    },
+    {
+      "event": "Another girl in a yellow shirt is standing on the field.",
+      "start_time": 3.06,
+      "end_time": 16.09
+    },
+    {
+      "event": "A girl in a maroon shirt is hitting the ball with her stick.",
+      "start_time": 4.91,
+      "end_time": 16.09
+    }
+  ]
+}

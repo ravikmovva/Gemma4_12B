@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_UhNgPK81rKM",
+  "youtube_id": "UhNgPK81rKM",
+  "duration_sec": 32.94,
+  "events": [
+    {
+      "event": "A large group of people are seen sitting on a bus.",
+      "start_time": 0.49,
+      "end_time": 24.7
+    },
+    {
+      "event": "One woman stands up and begins walking towards the back.",
+      "start_time": 6.59,
+      "end_time": 20.59
+    },
+    {
+      "event": "The woman continues walking as people still watch on the sides.",
+      "start_time": 16.63,
+      "end_time": 31.95
+    }
+  ]
+}

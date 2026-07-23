@@ -1,0 +1,33 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_zqcJ0N_a6y8",
+  "youtube_id": "zqcJ0N_a6y8",
+  "duration_sec": 81.11,
+  "events": [
+    {
+      "event": "We see two men strapped together trying to pull away from each other.",
+      "start_time": 0.0,
+      "end_time": 81.11
+    },
+    {
+      "event": "Glasses appear in the frame.",
+      "start_time": 41.37,
+      "end_time": 45.42
+    },
+    {
+      "event": "A man goes over to photograph the event, another walks up behind him.",
+      "start_time": 44.61,
+      "end_time": 64.48
+    },
+    {
+      "event": "The camera pans up and we see the other people and cars.",
+      "start_time": 54.34,
+      "end_time": 79.49
+    },
+    {
+      "event": "People walk up and stop the men.",
+      "start_time": 77.05,
+      "end_time": 79.49
+    }
+  ]
+}

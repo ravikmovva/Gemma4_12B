@@ -5,8 +5,6 @@ scene** and ask the local Gemma 4 12B for **one caption per scene**. The model f
 *change within a segment* instead of one blind still (kills Day 1's Gap 3), and every caption
 inherits its scene's start/end timecode — coarse "when" for free, which sets up Day 4.
 
-**Owner:** Ravi (engineer) · **Reviewer:** Jeff (architect) · **Stakeholder:** Sergei (PM)
-
 **Carries forward:** Gap 3 (blind fixed-rate sampling) is today's target. We now sample *inside*
 each scene. Fine-grained timestamps (Gap 2) stay coarse today (scene-level) — proper temporal
 grounding is Day 4. Do **not** build per-event timing here.
@@ -60,7 +58,7 @@ scenes.json ──▶ for each scene (start,end):
 | 7 | Known-answer test on `sample_short.mp4` (2 scenes → loading-bay vs dock-door) | 25m | green test |
 | 8 | Run on Sintel (7 scenes) + `5mins.mp4` (1 scene); eyeball caption vs frames | 30m | sanity check |
 | 9 | Measure tokens/latency per scene; note the safe `frames_per_scene` ceiling | 20m | budget note |
-| 10 | 15-min demo to Jeff & Sergei; agree Day 4 target (temporal grounding) | 15m | sign-off |
+| 10 | Review; agree Day 4 target (temporal grounding) | 15m | sign-off |
 
 ---
 

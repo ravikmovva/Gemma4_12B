@@ -8,8 +8,6 @@ per scene** — and that pushes **VRAM**, not `num_ctx` (Day 4 had ~600 prompt t
 vision tokens + KV cache at higher frame counts, then re-measures quality and the safe
 `frames_per_scene` ceiling.
 
-**Owner:** Ravi (engineer) · **Reviewer:** Jeff (architect) · **Stakeholder:** Sergei (PM)
-
 **Carries forward:** Day 4's dense JSON events and timestamped prompts are reused unchanged —
 today only swaps the **model build** and raises the **frame budget** under measurement. Gap 2 on
 `5mins.mp4` is the acceptance bar for "did quantization buy us enough room to matter?"
@@ -70,7 +68,7 @@ config/default.yaml ──▶ pick model variant (fp16 / Q8 / Q4)
 | 7 | Re-run Sintel at higher `n` only if VRAM headroom confirmed — optional, time-boxed | 20m | optional compare |
 | 8 | Update `config/default.yaml`: `model.name`, `frames_per_scene`, `max_frames_per_scene` with measured defaults; add `model.notes` for GPU tier | 20m | config |
 | 9 | Write `outputs/day5_findings.md`: VRAM table, quality delta, recommended build, updated frame ceiling | 30m | findings |
-| 10 | 15-min demo to Jeff & Sergei; agree Day 6 target (throughput / warehouse footage / batch) | 15m | sign-off |
+| 10 | Review; agree Day 6 target (throughput / batch eval) | 15m | sign-off |
 
 ---
 
@@ -120,7 +118,7 @@ Same clip as Days 3–4: `data/sample_short.mp4`, two scenes, dense JSON events.
 - **Stay local on the Mac** for everyday dev. RunPod is allowed **only** for the Day 5 VRAM
   benchmark matrix (§10) — same repo, same Ollama tags, `nvidia-smi` on Linux.
 - **Precision is task-dependent.** Warehouse/dock footage needs "forklift enters", not thread
-  count — document where quant is good enough vs where Jeff wants Q8 or FP16.
+  count — document where quant is good enough vs where Q8 or FP16 is required.
 
 ---
 
@@ -129,12 +127,12 @@ Same clip as Days 3–4: `data/sample_short.mp4`, two scenes, dense JSON events.
 - Which Ollama tag is the **canonical** Q4 multimodal build for Gemma 4 12B on our runtime —
   is it a separate pull, a `Modelfile`, or the default `gemma4:12b` already quantized?
 - On **48 GB Mac** (docs/mac_setup.md), is Day 5 even necessary locally, or only for the 24 GB
-  deployment target Sergei cares about?
+  deployment target for the chosen GPU budget?
 - If Q4 passes known-answer but **collapses `5mins.mp4`**, do we ship Q8 as the default and
   reserve Q4 for long batch runs?
 - Does higher `n` interact badly with JSON-schema mode latency (Day 4's 165s single-scene outlier)?
 - Day 6: batch throughput (serial scene calls take minutes on Sintel) vs warehouse night footage
-  from Sergei — which is the next bottleneck?
+  ActivityNet eval clips — which is the next bottleneck?
 
 ---
 
@@ -166,7 +164,7 @@ caption:
 
 Quantization frees frames; it does not fix **throughput** (Sintel's 7 scenes × ~2–3 min each
 serially) or **content-aware sampling** (static wide shots still waste frames). Day 6 is a good
-day to run Sergei's warehouse/dock clips end-to-end, tune `max_len` / threshold for long static
+day to run ActivityNet eval clips end-to-end, tune `max_len` / threshold for long static
 feeds, and decide whether the next investment is **parallel scene captioning**, **shorter forced
 splits**, or a **fine-tune** pass (MLX LoRA per `docs/mac_setup.md`) — not more prompt tweaking.
 
@@ -206,7 +204,7 @@ shopping.
 | Machine | Role in Day 5 |
 |---|---|
 | **M4 48 GB Mac** | Dev + quality experiments (raise `frames_per_scene` to 8/12/16 with current `gemma4:12b`). Day 5 quant work is **optional** here. |
-| **RunPod 24 GB** (RTX 4090, A5000, L40, etc.) | **Primary Day 5 lab** — `nvidia-smi` peak VRAM, FP16/Q8/Q4 matrix, deploy recommendation for Sergei. |
+| **RunPod 24 GB** (RTX 4090, A5000, L40, etc.) | **Primary Day 5 lab** — `nvidia-smi` peak VRAM, FP16/Q8/Q4 matrix, deploy recommendation. |
 | **RTX 4070 12 GB** (local) | Too tight for BF16; Q4 *might* run at `n=4` only. **Don't rent a 12 GB pod for Day 5** — rent **24 GB** so the experiment matches the deploy target. |
 
 ### RunPod setup (~15 min once)
@@ -300,7 +298,7 @@ OLLAMA_MODEL=gemma4:12b-it-q8_0 python -m src.caption_scenes --video data/5mins.
 
 - **Pod:** 24 GB GPU ≈ $0.40–0.70/hr on RunPod → **2–3 hours** for full matrix ≈ **$1–2**.
 - **Wall time:** ~10 min per caption call × ~12 matrix cells ≈ **2 h** GPU time (run overnight
-  on Mac if you prefer; RunPod is for `nvidia-smi` numbers Jeff can trust).
+  on Mac if you prefer; RunPod is for `nvidia-smi` numbers on NVIDIA GPUs).
 
 ### M4 Mac fast path (skip RunPod for this part)
 

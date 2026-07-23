@@ -1,0 +1,33 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_JXMD8Obk0yg",
+  "youtube_id": "JXMD8Obk0yg",
+  "duration_sec": 63.07,
+  "events": [
+    {
+      "event": "a group of guys are sitting on a sectional sofa.",
+      "start_time": 0.0,
+      "end_time": 10.09
+    },
+    {
+      "event": "One guy stands up and kneels by the coffee table.",
+      "start_time": 10.41,
+      "end_time": 15.14
+    },
+    {
+      "event": "A second guy kneels across from the first guy at the coffee table.",
+      "start_time": 12.93,
+      "end_time": 18.29
+    },
+    {
+      "event": "The two guys arm wrestle.",
+      "start_time": 27.12,
+      "end_time": 50.77
+    },
+    {
+      "event": "After the match, they both return to sitting on the sectional.",
+      "start_time": 37.21,
+      "end_time": 63.07
+    }
+  ]
+}

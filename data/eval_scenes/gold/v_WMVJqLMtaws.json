@@ -1,0 +1,28 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_WMVJqLMtaws",
+  "youtube_id": "WMVJqLMtaws",
+  "duration_sec": 109.48,
+  "events": [
+    {
+      "event": "Two children are seen playing hopscotch on a paved road while one dog walks by and another lays and watches.",
+      "start_time": 0.0,
+      "end_time": 22.99
+    },
+    {
+      "event": "The girl takes her turn followed by the boy shortly after.",
+      "start_time": 22.99,
+      "end_time": 46.53
+    },
+    {
+      "event": "The girl takes another turn while the dogs wander around and one grabs the glove while the girl chases him.",
+      "start_time": 45.98,
+      "end_time": 87.59
+    },
+    {
+      "event": "She grabs the glove and continues jumping again.",
+      "start_time": 87.04,
+      "end_time": 109.48
+    }
+  ]
+}

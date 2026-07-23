@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_E5zIMqTj4nc",
+  "youtube_id": "E5zIMqTj4nc",
+  "duration_sec": 103.96,
+  "events": [
+    {
+      "event": "A man is seen standing on a snowboard and speaking to the camera while edging his way down a hill.",
+      "start_time": 1.04,
+      "end_time": 97.72
+    },
+    {
+      "event": "He then moves himself backwards while still moving down the hill and speaking to the camera.",
+      "start_time": 25.99,
+      "end_time": 97.72
+    }
+  ]
+}

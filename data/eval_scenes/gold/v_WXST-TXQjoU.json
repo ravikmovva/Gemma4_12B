@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_WXST-TXQjoU",
+  "youtube_id": "WXST-TXQjoU",
+  "duration_sec": 14.9,
+  "events": [
+    {
+      "event": "A barber is combing and shaving the hair of a man in a seat.",
+      "start_time": 0.0,
+      "end_time": 5.96
+    },
+    {
+      "event": "They are talking as he works, moving his head side to side.",
+      "start_time": 6.93,
+      "end_time": 14.9
+    }
+  ]
+}

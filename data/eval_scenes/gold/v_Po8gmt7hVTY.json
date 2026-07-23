@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_Po8gmt7hVTY",
+  "youtube_id": "Po8gmt7hVTY",
+  "duration_sec": 92.13,
+  "events": [
+    {
+      "event": "A chef is talking inside a kitchen as he fills a pan with frying oil and water.",
+      "start_time": 0.0,
+      "end_time": 12.9
+    },
+    {
+      "event": "He boils pasta noodles in a pot.",
+      "start_time": 13.36,
+      "end_time": 46.98
+    },
+    {
+      "event": "He then tastes the noodles when they are done.",
+      "start_time": 49.75,
+      "end_time": 92.13
+    }
+  ]
+}

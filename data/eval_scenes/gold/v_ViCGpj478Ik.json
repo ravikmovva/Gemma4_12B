@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_ViCGpj478Ik",
+  "youtube_id": "ViCGpj478Ik",
+  "duration_sec": 46.81,
+  "events": [
+    {
+      "event": "a group of girls are inside a gym.",
+      "start_time": 0.0,
+      "end_time": 10.06
+    },
+    {
+      "event": "They are engaged in a style of kickboxing.",
+      "start_time": 10.3,
+      "end_time": 39.56
+    },
+    {
+      "event": "The girls kick and punch at each other for practice.",
+      "start_time": 40.49,
+      "end_time": 46.81
+    }
+  ]
+}

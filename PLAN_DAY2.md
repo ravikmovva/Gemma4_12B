@@ -4,8 +4,6 @@
 **scenes**. This kills the Day 1 context blow-up (the model only ever sees a short segment)
 and hands us the time axis for free (a scene boundary *is* a timestamp).
 
-**Owner:** Ravi (engineer) · **Reviewer:** Jeff (architect) · **Stakeholder:** Sergei (PM)
-
 **Carries forward from Day 1:** context blow-up (Gap 1) is the target today. Timestamps
 (Gap 2) and smart sampling (Gap 3) come later — do **not** solve them here.
 
@@ -52,7 +50,7 @@ video ──▶ ContentDetector (threshold) ──▶ cuts
 | 6 | Known-answer test on `sample_short.mp4` (expect 2 scenes, cut ≈ 12s) | 20m | green test |
 | 7 | Run on the ~52s real clip; eyeball the boundaries against the footage | 25m | sanity check |
 | 8 | Tune `threshold`; note where it over-/under-segments | 30m | tuned default |
-| 9 | 15-min demo to Jeff & Sergei; agree Day 3 target | 15m | sign-off |
+| 9 | Review; agree Day 3 target | 15m | sign-off |
 
 ---
 
@@ -95,7 +93,7 @@ Dock Door). That gives Day 2 a ground truth:
 
 ## 7. Risks / unknowns to raise in the demo
 
-- What `threshold` generalizes across day **and** night dock footage? (Sergei to source both.)
+- What `threshold` generalizes across varied footage? Tune on ActivityNet or local clips.
 - Do we need a learned detector (TransNetV2) for gradual transitions now, or is `max_len`
   good enough to ship Day 2 and revisit later?
 - What `max_len` keeps a segment safely inside the model's context once we add multi-frame

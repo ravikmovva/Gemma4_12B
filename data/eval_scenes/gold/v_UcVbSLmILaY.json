@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_UcVbSLmILaY",
+  "youtube_id": "UcVbSLmILaY",
+  "duration_sec": 69.36,
+  "events": [
+    {
+      "event": "A person's feet are shown around a set of shoes and then begins putting socks on his feet.",
+      "start_time": 0.0,
+      "end_time": 27.05
+    },
+    {
+      "event": "He then puts his shoes on afterwards and ties them up, ending with his feet together and ready to go.",
+      "start_time": 20.46,
+      "end_time": 69.36
+    }
+  ]
+}

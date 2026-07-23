@@ -1,0 +1,23 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_qXD7myRvw0M",
+  "youtube_id": "qXD7myRvw0M",
+  "duration_sec": 28.33,
+  "events": [
+    {
+      "event": "The badminton players are playing at the badminton court.",
+      "start_time": 0.0,
+      "end_time": 28.33
+    },
+    {
+      "event": "On one net, there are four player playing, on the other net there are two player playing.",
+      "start_time": 2.97,
+      "end_time": 25.64
+    },
+    {
+      "event": "The players chase the shuttlecock and hit it with their racket.",
+      "start_time": 6.52,
+      "end_time": 26.91
+    }
+  ]
+}

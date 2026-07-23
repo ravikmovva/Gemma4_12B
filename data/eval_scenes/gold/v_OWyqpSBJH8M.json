@@ -1,0 +1,18 @@
+{
+  "schema": "activitynet_gold_events",
+  "video_id": "v_OWyqpSBJH8M",
+  "youtube_id": "OWyqpSBJH8M",
+  "duration_sec": 60.37,
+  "events": [
+    {
+      "event": "A woman is seen speaking to the camera and leads into her laying out various tapes and paper and putting tape on the paper.",
+      "start_time": 0.91,
+      "end_time": 29.58
+    },
+    {
+      "event": "She continues putting tape on the paper and leads with her presenting a wrapped box.",
+      "start_time": 26.26,
+      "end_time": 59.47
+    }
+  ]
+}
