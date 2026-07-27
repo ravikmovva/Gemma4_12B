@@ -40,7 +40,7 @@ scene:
   frame_skip: 0             # 0 = every frame; >0 speeds up but reduces accuracy (content only)
   verify_frames: true       # warn if scene mid-frames are near-black or duplicates
 
-bench:                       # Day 6 model comparison (see PLAN_DAY6_MODEL_BENCH.md)
+bench:                       # multi-model comparison harness
   models:
     - {id: g12, tag: "gemma4:12b",              note: "baseline (pipeline default)"}
     - {id: g31, tag: "gemma4:31b-it-q8_0",      note: "Q8 ~34GB — run solo, watch spillover"}

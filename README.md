@@ -8,29 +8,21 @@ the building.
 Source video  →  Scene detection  →  Frame sampling  →  Gemma 4 12B (local)  →  Timestamped captions
 ```
 
-This repo is built one day at a time. Each day adds one capability, demos it, and writes
-down what broke. See `PLAN_DAY1.md` for today.
-
 ## Layout
 
 ```
 Gemma4_12B/
 ├── README.md
-├── PLAN_DAY1.md          # today's plan
 ├── requirements.txt
-├── .gitignore
-├── config/
-│   └── default.yaml      # paths, model name, sampling knobs
-├── scripts/
-│   └── check_env.py      # verify GPU + Ollama + model are ready
-├── src/
-│   ├── llm_client.py     # thin wrapper around the local Gemma model
-│   └── baseline_naive.py # Day 1 baseline (deliberately naive)
-├── data/                 # put input videos here (git-ignored)
-└── outputs/              # generated captions land here (git-ignored)
+├── config/default.yaml
+├── src/                  # scene detect, captioning, eval metrics
+├── bench/                # model comparison harness
+├── scripts/              # env check, eval prep, budget measurement
+├── data/eval_scenes/     # frozen ActivityNet gold + manifest
+└── docs/mac_setup.md     # Apple Silicon / Ollama notes
 ```
 
-## Quick start (Day 1)
+## Quick start
 
 ```bash
 # 0. Python env
@@ -44,8 +36,8 @@ pip install -r requirements.txt
 # 2. Confirm the machine is ready
 python scripts/check_env.py
 
-# 3. Run the naive baseline on a SHORT clip (see PLAN_DAY1.md for why short)
-python src/baseline_naive.py --video data/sample_short.mp4
+# 3. Run dense captioning on a short clip
+python src/caption_scenes.py --video data/sample_short.mp4
 ```
 
 ## Eval set (ActivityNet Captions)

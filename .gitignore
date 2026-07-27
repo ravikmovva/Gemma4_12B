@@ -20,7 +20,8 @@ bench/results/*
 # macOS
 .DS_Store
 
-# Local publish drafts (not part of the repo)
+# Local notes / publish drafts (not part of the repo)
+PLAN_DAY*.md
 docs/linkedin*.md
 docs/images/
 scripts/make_linkedin_charts.py
