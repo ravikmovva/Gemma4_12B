@@ -24,6 +24,7 @@ from src.caption_scenes import (  # noqa: E402
     format_frame_timestamps,
     load_config,
     load_scenes_json,
+    merge_events,
     parse_events,
     pick_frame_count,
     sample_frames_in_scene,
@@ -125,6 +126,17 @@ def test_parse_events_rejects_out_of_scene_times():
         parse_events(raw, 0.0, 12.0)
 
 
+def test_parse_events_clamps_rounded_times_near_scene_bounds():
+    """Models round to 2 decimals; ffprobe bounds are finer (bench g12 failure mode)."""
+    raw = json.dumps({"events": [
+        {"event": "action continues", "start_time": 40.57, "end_time": 50.68},
+    ]})
+    events = parse_events(raw, 40.573867, 50.683967)
+    assert len(events) == 1
+    assert events[0]["start_time"] == 40.574
+    assert events[0]["end_time"] == 50.68
+
+
 def test_parse_events_rejects_non_monotonic_starts():
     raw = json.dumps({"events": [
         {"event": "second", "start_time": 8.0, "end_time": 10.0},
@@ -139,12 +151,46 @@ def test_parse_events_rejects_malformed_json():
         parse_events("not json", 0.0, 12.0)
 
 
+def test_merge_events_collapses_adjacent_similar_scenes():
+    events = [
+        {"event": "a dog runs across the yard", "start_time": 0.0, "end_time": 14.9},
+        {"event": "dog runs across yard performing tricks", "start_time": 14.5, "end_time": 48.0},
+        {"event": "person opens a door", "start_time": 50.0, "end_time": 60.0},
+    ]
+    merged = merge_events(events)
+    assert len(merged) == 2
+    assert merged[0]["start_time"] == 0.0
+    assert merged[0]["end_time"] == 48.0
+    assert merged[1]["event"] == "person opens a door"
+
+
+def test_merge_events_merges_touching_scene_boundaries_with_overlap():
+    """One event per scene with varied but overlapping captions (q32 pattern)."""
+    events = [
+        {"event": "a woman throws a frisbee in the park", "start_time": 0.0, "end_time": 9.0},
+        {"event": "the woman throws frisbee for her dog", "start_time": 9.0, "end_time": 18.0},
+        {"event": "a dog catches the frisbee mid air", "start_time": 18.0, "end_time": 27.0},
+    ]
+    merged = merge_events(events, boundary_gap_sec=0.15, min_boundary_sim=0.2)
+    assert len(merged) == 1
+    assert merged[0]["end_time"] == 27.0
+
+
+def test_merge_events_keeps_distinct_adjacent_events():
+    events = [
+        {"event": "truck arrives at dock", "start_time": 0.0, "end_time": 8.0},
+        {"event": "worker opens bay door", "start_time": 8.5, "end_time": 16.0},
+    ]
+    assert len(merge_events(events)) == 2
+
+
 # --------------------------------- pick_frame_count -----------------------------------
 
 @pytest.mark.parametrize(
     "frames_per_scene, max_frames_per_scene, expected",
     [
         (4, 8, 4),
+        (8, 12, 8),
         (10, 8, 8),
         (1, 8, 1),
         (8, 8, 8),

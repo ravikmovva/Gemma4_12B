@@ -18,12 +18,17 @@ import tempfile
 from typing import Sequence
 
 import cv2
+import re
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from eval_metrics import temporal_iou  # noqa: E402
 from llm_client import GemmaClient  # noqa: E402
 from scene_detect import VideoInfo, detect_scenes, probe  # noqa: E402
 from scene_detect import write_scenes_json as write_json_doc  # noqa: E402
+
+# Models often round timestamps to 2 decimals; ffprobe scene bounds are finer.
+TIME_BOUND_EPS = 0.05
 
 # (frame_path, absolute_seconds) — timestamp is the sampling target from Day 2/3 positions.
 FrameSample = tuple[str, float]
@@ -158,9 +163,15 @@ def parse_events(raw: str, scene_start: float, scene_end: float) -> list[dict]:
             raise ValueError(f"event {i} has non-numeric times: {e}") from e
         if start_t > end_t:
             raise ValueError(f"event {i}: start_time ({start_t}) > end_time ({end_t})")
-        if start_t < scene_start or end_t > scene_end:
+        if start_t < scene_start - TIME_BOUND_EPS or end_t > scene_end + TIME_BOUND_EPS:
             raise ValueError(
                 f"event {i} times [{start_t}, {end_t}] outside scene [{scene_start}, {scene_end}]"
+            )
+        start_t = max(scene_start, min(start_t, scene_end))
+        end_t = max(scene_start, min(end_t, scene_end))
+        if start_t > end_t:
+            raise ValueError(
+                f"event {i} times [{start_t}, {end_t}] collapse after clamping to scene bounds"
             )
         if start_t < prev_start:
             raise ValueError(
@@ -173,6 +184,106 @@ def parse_events(raw: str, scene_start: float, scene_end: float) -> list[dict]:
             "end_time": round(end_t, 3),
         })
     return parsed
+
+
+def _tokenize_caption(text: str) -> set[str]:
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    return {t for t in text.split() if t}
+
+
+def _caption_similarity(a: str, b: str) -> float:
+    """Token-overlap F1 for merge decisions."""
+    a_t, b_t = _tokenize_caption(a), _tokenize_caption(b)
+    if not a_t or not b_t:
+        return 0.0
+    overlap = len(a_t & b_t)
+    if overlap == 0:
+        return 0.0
+    prec = overlap / len(b_t)
+    rec = overlap / len(a_t)
+    return 2 * prec * rec / (prec + rec)
+
+
+def _caption_token_overlap(a: str, b: str) -> bool:
+    """True when the shorter caption shares ≥50% of its tokens with the longer."""
+    a_t, b_t = _tokenize_caption(a), _tokenize_caption(b)
+    if not a_t or not b_t:
+        return False
+    smaller, larger = (a_t, b_t) if len(a_t) <= len(b_t) else (b_t, a_t)
+    return len(smaller & larger) / len(smaller) >= 0.5
+
+
+def merge_events(
+    events: list[dict],
+    *,
+    gap_sec: float = 1.0,
+    boundary_gap_sec: float = 0.15,
+    min_boundary_sim: float = 0.2,
+    text_sim_threshold: float = 0.5,
+    iou_threshold: float = 0.25,
+) -> list[dict]:
+    """Merge adjacent or overlapping events that describe the same activity.
+
+    Per-scene captioning often yields one event per scene boundary; this collapses
+    duplicates that continue across consecutive scenes (common on long takes).
+    """
+    if len(events) <= 1:
+        return [dict(e) for e in events]
+
+    ordered = sorted(events, key=lambda e: (float(e["start_time"]), float(e["end_time"])))
+    merged: list[dict] = [dict(ordered[0])]
+
+    for ev in ordered[1:]:
+        prev = merged[-1]
+        p_start, p_end = float(prev["start_time"]), float(prev["end_time"])
+        c_start, c_end = float(ev["start_time"]), float(ev["end_time"])
+        gap = c_start - p_end
+        iou = temporal_iou(p_start, p_end, c_start, c_end)
+        sim = _caption_similarity(str(prev["event"]), str(ev["event"]))
+        overlap = _caption_token_overlap(str(prev["event"]), str(ev["event"]))
+
+        at_boundary = gap <= boundary_gap_sec
+        similar = sim >= text_sim_threshold or overlap
+        boundary_match = at_boundary and (sim >= min_boundary_sim or overlap or iou >= 0.1)
+        temporal_match = gap <= gap_sec and (iou >= iou_threshold or similar)
+
+        if boundary_match or temporal_match:
+            prev["end_time"] = round(max(p_end, c_end), 3)
+            if len(str(ev["event"])) > len(str(prev["event"])):
+                prev["event"] = str(ev["event"]).strip()
+        else:
+            merged.append({
+                "event": str(ev["event"]).strip(),
+                "start_time": round(c_start, 3),
+                "end_time": round(c_end, 3),
+            })
+
+    return merged
+
+
+def merge_config(cap_cfg: dict) -> dict:
+    """Extract merge_events kwargs from config caption block."""
+    raw = cap_cfg.get("merge_events") or {}
+    keys = (
+        "gap_sec", "boundary_gap_sec", "min_boundary_sim",
+        "text_sim_threshold", "iou_threshold",
+    )
+    return {k: raw[k] for k in keys if k in raw}
+
+
+def flatten_scene_events(
+    records: list[dict], *, merge: bool = True, cap_cfg: dict | None = None, **merge_kw,
+) -> list[dict]:
+    """Collect events from per-scene caption records into one video-level list."""
+    events: list[dict] = []
+    for rec in records:
+        events.extend(rec.get("events") or [])
+    if not merge:
+        return events
+    if cap_cfg:
+        merge_kw = {**merge_config(cap_cfg), **merge_kw}
+    return merge_events(events, **merge_kw)
 
 
 def pick_frame_count(frames_per_scene: int, max_frames_per_scene: int) -> int:

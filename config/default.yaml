@@ -12,15 +12,23 @@ sampling:
   max_frames: 32            # hard cap so the naive run cannot blow the context
 
 caption:
-  frames_per_scene: 4       # evenly-spaced frames sampled within each scene
-  max_frames_per_scene: 8   # hard cap so a long/force-split scene can't overflow context
+  frames_per_scene: 8       # raised Day 5 — more temporal coverage per scene (was 4)
+  max_frames_per_scene: 12  # headroom for VRAM sweep; g12 ~8 GB at n=4 leaves room for n=8
   dense_prompt: >
     This scene spans {scene_start}s to {scene_end}s of the full video. Frame timestamps below
     are absolute seconds from the start of the video (NOT offsets from the scene start):
-    {frame_timestamps}. Identify one or more distinct events. For each event return its real
-    start_time and end_time in absolute video seconds, using ONLY the timestamps shown — do not
-    guess times outside what you are given. Return JSON: {"events": [{"event": str,
-    "start_time": float, "end_time": float}, ...]}.
+    {frame_timestamps}. Identify every distinct visible event in this scene. For each event write
+    one or two complete sentences in present tense describing what happens (who/what, action,
+    objects, setting) — not a short label. Return real start_time and end_time in absolute video
+    seconds, using ONLY the timestamps shown; do not guess times outside what you are given. If
+    only one event is visible, return one event. Do not invent events beyond what the frames
+    show. Return JSON: {"events": [{"event": str, "start_time": float, "end_time": float}, ...]}.
+  merge_events:
+    gap_sec: 1.0              # max gap between events to consider merging
+    boundary_gap_sec: 0.15     # scene-cut gaps: merge when captions overlap
+    min_boundary_sim: 0.2      # min token F1 for boundary-gap merges
+    text_sim_threshold: 0.5    # token F1 to merge same activity across scenes
+    iou_threshold: 0.25
 
 scene:
   detector: content         # content | adaptive (adaptive catches gradual transitions)

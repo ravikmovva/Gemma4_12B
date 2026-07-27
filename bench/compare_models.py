@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from caption_scenes import (  # noqa: E402
     EVENTS_RESPONSE_SCHEMA, build_dense_prompt, pick_frame_count,
-    sample_frames_in_scene, load_scenes_json, parse_events,
+    sample_frames_in_scene, load_scenes_json, parse_events, merge_events, merge_config,
 )
 from eval_metrics import aggregate_scores, score_video  # noqa: E402
 from scene_detect import detect_scenes, probe  # noqa: E402
@@ -299,6 +299,7 @@ def bench_one_eval(
                             "prompt_tokens": pt,
                         })
 
+                video_events = merge_events(video_events, **merge_config(cfg["caption"]))
                 json_valid = scene_ok == len(scene_inputs) and len(scene_inputs) > 0
                 pred_rec = {
                     "model_id": mid,
